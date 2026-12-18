@@ -1,0 +1,53 @@
+# What the screens repo runs: the screen service (which is itself a subgraph, named platform) and the Studio.
+# The stack repo merges this file with every other repo's deploy/compose.yml. Nothing here uses a relative path.
+x-node: &node
+  image: localhost:5001/garage/screens:${IMAGE_TAG:-dev}
+  pull_policy: missing
+  restart: unless-stopped
+
+services:
+  screens:
+    <<: *node
+    command: node apps/screen-service/dist/server.js
+    environment:
+      NODE_ENV: production
+      IDENTITY_JWKS_URL: http://identity:5430/jwks.json
+      IDENTITY_URL: http://identity:5430
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      GARAGE_DEBUG: "${GARAGE_DEBUG:-}"
+      GARAGE_DEBUG_MAX: "${GARAGE_DEBUG_MAX:-6000}"
+      PORT: "5410"
+      DYNAMODB_TABLE: garage-registry
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      FLAGS_URL: http://flags:5420
+      GATEWAY_URL: http://gateway:5400/graphql
+      GRAPH_URL: http://subgraphs:5405
+      SELF_URL: http://screens:5410/graphql
+      TEAM_SECRET: "${TEAM_SECRET:-local-team-secret}"
+    ports: ["127.0.0.1:5410:5410"]
+    depends_on:
+      dynamodb: { condition: service_started }
+      identity: { condition: service_healthy }
+      flags: { condition: service_healthy }
+      subgraphs: { condition: service_healthy }
+    healthcheck: { test: "wget -qO /dev/null http://127.0.0.1:5410/ready", interval: 20s, start_interval: 2s, start_period: 40s, retries: 20 }
+
+  studio:
+    <<: *node
+    working_dir: /repo/apps/studio
+    command: node /repo/node_modules/next/dist/bin/next start -p 5300
+    environment: { GARAGE_DEBUG: "${GARAGE_DEBUG:-}", GARAGE_DEBUG_MAX: "${GARAGE_DEBUG_MAX:-6000}", SCREENS_URL: "http://screens:5410", IDENTITY_URL: "http://identity:5430" }
+    ports: ["127.0.0.1:5300:5300"]
+    depends_on: { screens: { condition: service_healthy } }
+    healthcheck: { test: "wget -qO /dev/null http://127.0.0.1:5300/sign-in", interval: 20s, start_interval: 2s, start_period: 20s, retries: 20 }
+
+  # Publishes the app profiles (the platform team's own files) once the screen service is up.
+  seed:
+    <<: *node
+    restart: "no"
+    command: node scripts/seed.mjs
+    environment: { SCREENS_URL: "http://screens:5410", IDENTITY_URL: "http://identity:5430", TEAM_SECRET: "${TEAM_SECRET:-local-team-secret}" }
+    depends_on: { screens: { condition: service_healthy } }

@@ -1,0 +1,93 @@
+import express from 'express';
+import { GraphQLError, GraphQLScalarType, valueFromASTUntyped } from 'graphql';
+import { backendFromEnv, Registry } from '@garage/registry';
+import { createLogger, startSubgraph, tokenVerifier, type BaseContext } from '@garage/subgraph-kit';
+import { buildScreen, checkContextFor, type ClientCtx, type Deps } from './build.js';
+import { navigationFor, runAction, type RunActionInput } from './actions.js';
+import { createFlags } from './flags.js';
+import { createRemoteGraph } from './graph.js';
+import { screensBrokenBy } from './impact.js';
+import { registryApi } from './registry-api.js';
+import { sdl, typeDefs } from './schema.js';
+
+const log = createLogger('screen-service');
+const port = Number(process.env.PORT ?? 5410);
+const jwksUrl = process.env.IDENTITY_JWKS_URL ?? 'http://identity:5430/jwks.json';
+
+const backend = await backendFromEnv();
+let deps: Deps;
+const registry = new Registry(backend, () => checkContextFor(deps)());
+const graphUrl = process.env.GRAPH_URL ?? 'http://subgraphs:5405';
+const identityUrl = process.env.IDENTITY_URL ?? 'http://identity:5430';
+const graphCache = createRemoteGraph(graphUrl);
+const flags = await createFlags(process.env.FLAGS_URL, log);
+deps = { registry, graphs: graphCache, flags, gatewayUrl: process.env.GATEWAY_URL ?? 'http://gateway:5400/graphql', graphUrl };
+
+const JSONScalar = new GraphQLScalarType({ name: 'JSON', serialize: (v) => v, parseValue: (v) => v, parseLiteral: (ast, variables) => valueFromASTUntyped(ast, variables) });
+const who = (ctx: BaseContext) => ({ principal: ctx.principal, token: ctx.token, requestId: ctx.requestId, traceparent: ctx.traceparent });
+const reject = (ctx: BaseContext) => {
+  if (ctx.inner) throw new GraphQLError("A screen's own query cannot load screens.", { extensions: { code: 'FORBIDDEN' } });
+};
+
+const { app } = await startSubgraph({
+  name: 'screen-service',
+  // The screen service acts for the person, so it takes the person's own token.
+  audience: 'garage',
+  port,
+  typeDefs,
+  jwksUrl,
+  ready: async () => (await registry.list(), true),
+  resolvers: {
+    JSON: JSONScalar,
+    Query: {
+      screen: async (_: unknown, args: { id: string; params?: Record<string, unknown>; ctx: ClientCtx }, ctx: BaseContext) => {
+        reject(ctx);
+        const built = await buildScreen(deps, args.id, args.params, who(ctx), args.ctx);
+        ctx.log.info({ screen: args.id, version: built.version, ms: (built.info as { ms: number }).ms }, 'screen built');
+        return built;
+      },
+      navigation: async (_: unknown, args: { ctx: ClientCtx }, ctx: BaseContext) => navigationFor(deps, who(ctx), args.ctx),
+      me: async (_: unknown, __: unknown, ctx: BaseContext) => ({ ...ctx.principal, business: null }),
+    },
+    Mutation: {
+      runAction: async (_: unknown, args: { input: RunActionInput; ctx: ClientCtx }, ctx: BaseContext) => {
+        reject(ctx);
+        return runAction(deps, args.input, who(ctx), args.ctx);
+      },
+    },
+  },
+});
+
+/** The subgraph registry asks, before it accepts a schema: would a screen that can still be shown break? */
+const verify = tokenVerifier(jwksUrl);
+app.post('/internal/graph-impact', express.json({ limit: '2mb' }), async (req, res) => {
+  const who = await verify((req.header('authorization') ?? '').replace(/^Bearer /, '')).catch(() => undefined);
+  if (!who) return void res.status(401).json({ message: 'Sign in first.' });
+  if (who.ns !== '*') return void res.status(403).json({ message: 'Only the platform team may ask.' });
+  try {
+    res.json({ problems: await screensBrokenBy(registry, String(req.body?.sdl ?? '')) });
+  } catch (error) {
+    res.status(422).json({ message: error instanceof Error ? error.message : 'Could not check.' });
+  }
+});
+app.use('/registry', registryApi(deps, registry, jwksUrl, log));
+
+/**
+ * The platform's own part of the graph (screen, navigation, runAction) is published like any team's, to the
+ * subgraph registry. It is tried again until the registry answers, because the two services start together.
+ */
+async function registerOwnSubgraph(): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const token = await fetch(`${identityUrl}/service-token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client: 'team-platform', secret: process.env.TEAM_SECRET ?? 'local-team-secret' }) }).then((r) => r.json() as Promise<{ token: string }>);
+      const response = await fetch(`${graphUrl}/registry/graph/platform`, { method: 'PUT', headers: { 'content-type': 'application/json', authorization: `Bearer ${token.token}` }, body: JSON.stringify({ sdl, url: process.env.SELF_URL ?? 'http://screens:5410/graphql' }), signal: AbortSignal.timeout(20_000) });
+      if (response.ok) return void log.info('platform subgraph published');
+      log.warn({ status: response.status, body: (await response.text()).slice(0, 300) }, 'platform subgraph not accepted yet');
+    } catch (error) {
+      log.warn({ attempt, error: error instanceof Error ? error.message : String(error) }, 'subgraph registry not reachable yet');
+    }
+    await new Promise((r) => setTimeout(r, Math.min(2000 * attempt, 10_000)));
+  }
+}
+void registerOwnSubgraph();
+log.info('screen-service ready');

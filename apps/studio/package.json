@@ -1,0 +1,37 @@
+{
+  "name": "@garage/studio",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "start": "next start -p 5300",
+    "dev": "next dev -p 5300",
+    "test": "vitest run --passWithNoTests",
+    "predev": "garage-team-components --kind web --dir src/team",
+    "prebuild": "garage-team-components --kind web --dir src/team"
+  },
+  "dependencies": {
+    "@garage/components-web": "^0.1.0",
+    "@garage/design-tokens": "^0.1.0",
+    "@garage/renderer": "^0.1.0",
+    "@garage/screen-schema": "^0.1.0",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
+    "zod": "catalog:",
+    "@garage/subgraph-kit": "^0.1.0",
+    "@garage-teams/vehicles": "^0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@garage/sample": "^0.2.0",
+    "@garage/cli": "^0.2.1"
+  }
+}
