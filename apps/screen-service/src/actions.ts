@@ -15,6 +15,9 @@ export interface RunActionInput {
 
 const lookup = (from: unknown, path: string) => path.split('.').reduce<unknown>((v, step) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[step] : undefined), from);
 
+/** An action that did not run: what to tell the person, and which fields to point at. */
+const refused = (message: string, fieldProblems: { field: string; message: string }[] = []) => ({ ok: false, message, fieldProblems, navigate: null, refresh: false });
+
 /**
  * Runs an action of a published screen: the app sends only its name and the form's values. The
  * mutation is the one stored in that version, so the app never holds one and cannot run any other.
@@ -33,7 +36,7 @@ export async function runAction(deps: Deps, input: RunActionInput, who: Who, cli
   const action = record.file.actions?.[input.action];
   if (!action) throw fail(`There is no action "${input.action}" on this page.`, 'NOT_FOUND');
   const needs = action.permission ?? record.file.permission;
-  if (needs && !who.principal.permissions.includes(needs)) return { ok: false, message: "You can't do that.", fieldProblems: [], navigate: null, refresh: false };
+  if (needs && !who.principal.permissions.includes(needs)) return refused("You can't do that.");
   const values = input.input && typeof input.input === 'object' ? input.input : {};
   if (JSON.stringify(values).length > 20_000) throw fail('That is too much to send.', 'BAD_INPUT');
 
@@ -42,14 +45,14 @@ export async function runAction(deps: Deps, input: RunActionInput, who: Who, cli
     const asked = await throughGateway(deps, action.check.query, variables, who, {});
     // A question that could not be answered is not the same as "no": a person is not told a record is not theirs when the service was busy.
     if (!asked.data || (asked.errors ?? []).length > 0) {
-      return { ok: false, message: 'We could not check that right now. Try again in a moment.', fieldProblems: [], navigate: null, refresh: false };
+      return refused('We could not check that right now. Try again in a moment.');
     }
     const first = Object.values(asked.data)[0];
     const empty = first === null || first === undefined || (Array.isArray(first) && first.length === 0);
     if (empty) {
       const field = Object.values(action.check.variables)[0] ?? '_';
       const message = action.check.message ?? "That isn't available to you.";
-      return { ok: false, message, fieldProblems: [{ field, message }], navigate: null, refresh: false };
+      return refused(message, [{ field, message }]);
     }
   }
 
@@ -61,11 +64,11 @@ export async function runAction(deps: Deps, input: RunActionInput, who: Who, cli
     return item.message ? [{ field: item.field ?? '_', message: item.message }] : [];
   });
   const errors = answer.errors ?? [];
-  if (errors.some((e) => e.extensions?.code === 'FORBIDDEN')) return { ok: false, message: "You can't do that.", fieldProblems: [], navigate: null, refresh: false };
-  if (errors.length > 0 && !answer.data) return { ok: false, message: 'That did not work. Try again.', fieldProblems: [], navigate: null, refresh: false };
+  if (errors.some((e) => e.extensions?.code === 'FORBIDDEN')) return refused("You can't do that.");
+  if (errors.length > 0 && !answer.data) return refused('That did not work. Try again.');
   const general = fieldProblems.filter((p) => p.field === '_');
   const perField = fieldProblems.filter((p) => p.field !== '_');
-  if (fieldProblems.length > 0) return { ok: false, message: general[0]?.message ?? 'Fix the problems below.', fieldProblems: perField, navigate: null, refresh: false };
+  if (fieldProblems.length > 0) return refused(general[0]?.message ?? 'Fix the problems below.', perField);
 
   const then = action.then;
   let navigate: { screen: string; params: Record<string, string> } | null = null;

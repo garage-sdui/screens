@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import { checkScreenFile, ModuleFile, type ModuleFile as ModuleFileT, ProfileFile, checkModuleFile, registryKey, ScreenFile, checkTeamComponents, type TeamComponent, paramHint } from '@garage/screen-schema';
 import { hashOf, mayPublish, RegistryError, type Actor, type Registry } from '@garage/registry';
 import { tokenVerifier, type Principal } from '@garage/subgraph-kit';
-import { GraphQLError, parse, validate } from 'graphql';
+import { buildSchema, GraphQLError, parse, validate } from 'graphql';
 import { checkContextFor, fillScreen, type Deps } from './build.js';
 import type { Logger } from 'pino';
 
@@ -12,14 +12,13 @@ type Authed = Request & { who: Principal; token: string };
 export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log: Logger) {
   const router = express.Router();
   const verify = tokenVerifier(jwksUrl);
-  const verifyFull = verify;
 
   router.use(express.json({ limit: '1mb' }));
   router.use(async (req, res, next) => {
     const header = req.header('authorization') ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     try {
-      const who = await verifyFull(token);
+      const who = await verify(token);
       (req as Authed).who = who;
       (req as Authed).token = token;
       if (!who.permissions.includes('studio:view') && !who.permissions.includes('studio:publish')) return void res.status(403).json({ message: 'This needs studio access.' });
@@ -51,7 +50,7 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
   };
   const owns = (req: Request, module: string) => {
     const ns = (req as Authed).who.ns;
-    if (!mayPublish(ns, module) || !ns) throw new RegistryError('FORBIDDEN', `You may publish for "${ns || 'no module'}" only.`);
+    if (!mayPublish(ns, module)) throw new RegistryError('FORBIDDEN', `You may publish for "${ns || 'no module'}" only.`);
   };
 
   // ---- screens ----
@@ -69,10 +68,34 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
     if (!meta) throw new RegistryError('NOT_FOUND', `There is no screen "${key}".`);
     return { meta, versions: await registry.versions(key), audit: await registry.audit(key) };
   }));
+  /**
+   * Checks a screen and writes nothing. By default against what is published; a team's pull request can send what
+   * it is about to publish with it, so a screen may use what the same change adds:
+   *   graph       the public schema as it would be (the subgraph registry's own check answers with it)
+   *   module      this screen's module file as it is in the team's repo (its flags)
+   *   components  the team's components as they are in its repo
+   */
   router.post('/check', handle(async (req) => {
     const ctx = await checkContextFor(deps)();
+    if (typeof req.body?.graph === 'string' && req.body.graph.trim()) {
+      try {
+        ctx.graph = buildSchema(req.body.graph);
+      } catch (error) {
+        throw new RegistryError('INVALID', 'The graph to check against does not parse.', [error instanceof Error ? error.message : String(error)]);
+      }
+    }
     const parsed = ScreenFile.safeParse(req.body?.file);
-    const module = parsed.success ? (await registry.getDoc<ModuleFileT>('module', parsed.data.id.split('.')[0]!))?.body : undefined;
+    const moduleId = parsed.success ? parsed.data.id.split('.')[0]! : '';
+    const sent = ModuleFile.safeParse(req.body?.module);
+    const module = sent.success && sent.data.id === moduleId ? sent.data : parsed.success ? (await registry.getDoc<ModuleFileT>('module', moduleId))?.body : undefined;
+    if (sent.success && sent.data.id === moduleId) ctx.knownFlags = new Set([...(ctx.knownFlags ?? []), ...sent.data.flags]);
+    if (req.body?.components !== undefined) {
+      const problems = checkTeamComponents(req.body.components);
+      if (problems.length > 0) throw new RegistryError('INVALID', 'The components sent with the check are not valid.', problems);
+      const mine = req.body.components as TeamComponent[];
+      const types = new Set(mine.map((c) => c.type));
+      ctx.teamComponents = [...(ctx.teamComponents ?? []).filter((c) => !types.has(c.type)), ...mine];
+    }
     return { problems: checkScreenFile(req.body?.file, { ...ctx, ...(module && { module }) }) };
   }));
   router.post('/screens', handle(async (req) => {
@@ -82,6 +105,9 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
   }));
   router.post('/screens/:key/save', handle(async (req) => {
     owns(req, String(req.params.key).split('.')[0]!);
+    // The screen saved is the one in the address: a file for another screen is refused, not saved there.
+    const parsed = ScreenFile.safeParse(req.body?.file);
+    if (parsed.success && registryKey(parsed.data) !== String(req.params.key)) throw new RegistryError('INVALID', `This file is for "${registryKey(parsed.data)}", not "${req.params.key}".`);
     return registry.save(req.body.file, Number(req.body.baseVersion), actor(req), String(req.body.note ?? ''));
   }));
   /** A screen's module is the part of its key before the first dot (orders.detail~manager is the orders module). */

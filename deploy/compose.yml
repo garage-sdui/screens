@@ -4,6 +4,7 @@ x-node: &node
   image: localhost:5001/garage/screens:${IMAGE_TAG:-dev}
   pull_policy: missing
   restart: unless-stopped
+  mem_limit: 256m
 
 services:
   screens:
@@ -37,6 +38,7 @@ services:
 
   studio:
     <<: *node
+    mem_limit: 512m
     working_dir: /repo/apps/studio
     command: node /repo/node_modules/next/dist/bin/next start -p 5300
     environment: { GARAGE_DEBUG: "${GARAGE_DEBUG:-}", GARAGE_DEBUG_MAX: "${GARAGE_DEBUG_MAX:-6000}", SCREENS_URL: "http://screens:5410", IDENTITY_URL: "http://identity:5430" }

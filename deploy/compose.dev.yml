@@ -11,6 +11,7 @@ services:
     working_dir: /repo/apps/screen-service
     command: sh -c "/repo/node_modules/.bin/tsc -p tsconfig.json --watch --preserveWatchOutput & exec node --watch ${GARAGE_INSPECT:-} dist/server.js"
     environment: { NODE_ENV: development }
+    mem_limit: 768m
     ports: ["127.0.0.1:9410:9229"]
     develop: { watch: [{ action: sync, path: "${REPO_SCREENS}/apps/screen-service/src", target: /repo/apps/screen-service/src }] }
 
@@ -19,6 +20,7 @@ services:
     user: root
     command: node /repo/node_modules/next/dist/bin/next dev -p 5300 ${GARAGE_INSPECT:-}
     environment: { NODE_ENV: development }
+    mem_limit: 1536m
     ports: ["127.0.0.1:9300:9229"]
     develop:
       watch:
