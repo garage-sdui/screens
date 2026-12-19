@@ -1,7 +1,7 @@
 import { buildSchema } from 'graphql';
 import { describe, expect, it } from 'vitest';
-import { hashOf, MemoryBackend, Registry } from '@garage/registry';
-import { liveScreens, release, rollback } from './releases.js';
+import { hashOf, MemoryBackend, previewBackend, Registry } from '@garage/registry';
+import { liveScreens, mayDropSpace, release, rollback } from './releases.js';
 
 const file = (text: string, extra: Record<string, unknown> = {}) => ({ id: 'sample.help', title: 'Help', layout: { root: 'p', elements: { p: { type: 'Text', props: { text } } } }, ...extra });
 const ME = { by: 'Vera', namespace: 'sample' };
@@ -73,3 +73,24 @@ describe('releases', () => {
     expect((await liveScreens(r, 'sample')).length).toBe(2);
   });
 });
+
+describe('who may close a preview space', () => {
+  const inSpace = async (id: string) => {
+    const space = new Registry(previewBackend(new MemoryBackend(), 'demo-space'));
+    await space.release(file('x', { id }), { by: 'Vera', namespace: '*' });
+    return space;
+  };
+  it('the team whose screens are in it, and the platform team', async () => {
+    const space = await inSpace('sample.help');
+    expect(await mayDropSpace(space, 'sample')).toBe(true);
+    expect(await mayDropSpace(space, '*')).toBe(true);
+  });
+  it('not another team', async () => {
+    expect(await mayDropSpace(await inSpace('sample.help'), 'upkeep')).toBe(false);
+    expect(await mayDropSpace(await inSpace('sample.help'), undefined)).toBe(false);
+  });
+  it('anyone who may publish, when it is empty', async () => {
+    expect(await mayDropSpace(new Registry(previewBackend(new MemoryBackend(), 'empty-space')), 'upkeep')).toBe(true);
+  });
+});
+

@@ -29,8 +29,8 @@ export function pathFor(module: { id: string; screensDir: string }, key: string)
   return `${module.screensDir}/${module.id}/${key}.json`;
 }
 
-/** A branch for one change to one screen, made unique by the minute. */
-export const branchFor = (key: string, now: Date) => `studio/${key.replace(/[^A-Za-z0-9.-]+/g, '-')}-${now.toISOString().slice(0, 16).replace(/[-:T]/g, '')}`;
+/** A branch for one change to one screen, made unique by the second. */
+export const branchFor = (key: string, now: Date) => `studio/${key.replace(/[^A-Za-z0-9.-]+/g, '-')}-${now.toISOString().slice(0, 19).replace(/[-:T]/g, '')}`;
 
 /**
  * Turns an edit into a pull request on the repository that owns the screen. Studio never writes a screen to a
@@ -80,8 +80,12 @@ function local(input: PullRequestInput, branch: string, reposDir: string) {
     writeFileSync(file, input.content);
     git('add', input.path);
     git('-c', `user.name=${input.author}`, '-c', 'user.email=studio@garage.local', 'commit', '-q', '-m', input.title, ...(input.body ? ['-m', input.body] : []));
-  } finally {
-    git('checkout', '-q', original);
+  } catch (error) {
+    // Nothing to commit (the file is as it was) or no way to write it: leave no half-made branch behind.
+    git('checkout', '-q', '-f', original);
+    git('branch', '-q', '-D', branch);
+    throw error;
   }
+  git('checkout', '-q', original);
   return { url: `${pathToFileURL(dir).href}#${branch}`, branch };
 }

@@ -5,7 +5,7 @@ import { tokenVerifier, type Principal } from '@garage/subgraph-kit';
 import { buildSchema, GraphQLError, parse, validate } from 'graphql';
 import { checkContextFor, fillScreen, type Deps } from './build.js';
 import { loadContracts, shortType } from '@garage/contracts';
-import { liveScreens, release, rollback } from './releases.js';
+import { liveScreens, mayDropSpace, release, rollback } from './releases.js';
 import type { Logger } from 'pino';
 
 type Authed = Request & { who: Principal; token: string };
@@ -75,7 +75,6 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
    * it is about to publish with it, so a screen may use what the same change adds:
    *   graph       the public schema as it would be (the subgraph registry's own check answers with it)
    *   module      this screen's module file as it is in the team's repo (its flags)
-   *   components  the team's components as they are in its repo
    */
   router.post('/check', handle(async (req) => {
     const ctx = await checkContextFor(deps)();
@@ -142,7 +141,11 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
     const { result, version } = await deps.previewRegistry!(name).release(req.body?.file, actor(req), {});
     return { space: name, result, key: version.key, version: version.version, hash: version.hash };
   }));
-  router.delete('/previews/:space', handle(async (req) => ({ space: space(req), removed: await deps.dropPreview!(String(req.params.space)) })));
+  router.delete('/previews/:space', handle(async (req) => {
+    const name = space(req);
+    if (!(await mayDropSpace(deps.previewRegistry!(name), (req as Authed).who.ns))) throw new RegistryError('FORBIDDEN', `The space "${name}" holds another team's screens.`);
+    return { space: name, removed: await deps.dropPreview!(name) };
+  }));
 
   /** A repository's file: new screens go live, changed ones become drafts, same ones change nothing. */
   router.post('/screens-from-file', handle(async (req) => {

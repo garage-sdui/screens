@@ -54,4 +54,12 @@ describe('how often one person may report', () => {
     now += 61_000;
     expect(limit('u1')).toBe(true);
   });
+  it('does not keep everyone it has ever seen', () => {
+    let now = 0;
+    const limit = createRateLimit(3, () => now);
+    for (let i = 0; i < 1500; i += 1) limit(`u${i}`);
+    now += 61_000;
+    limit('late');
+    expect(limit.size()).toBeLessThan(10);
+  });
 });

@@ -42,10 +42,11 @@ export function readClientError(input: unknown): ClientError {
   return { screen, ...(element !== undefined && { element }), message: message.slice(0, 500) };
 }
 
-/** `perMinute` yes answers for each person each minute, then no until the minute is over. */
+/** `perMinute` yes answers for each person each minute, then no until the minute is over. People not seen for a minute are forgotten. */
 export function createRateLimit(perMinute: number, now: () => number = Date.now) {
   const seen = new Map<string, { since: number; count: number }>();
-  return (who: string): boolean => {
+  const check = (who: string): boolean => {
+    if (seen.size > 1000) for (const [key, entry] of seen) if (now() - entry.since >= 60_000) seen.delete(key);
     const entry = seen.get(who);
     if (!entry || now() - entry.since >= 60_000) {
       seen.set(who, { since: now(), count: 1 });
@@ -54,4 +55,5 @@ export function createRateLimit(perMinute: number, now: () => number = Date.now)
     entry.count += 1;
     return entry.count <= perMinute;
   };
+  return Object.assign(check, { size: () => seen.size });
 }

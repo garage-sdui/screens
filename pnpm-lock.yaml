@@ -251,14 +251,14 @@ importers:
   apps/screen-service:
     dependencies:
       '@garage/contracts':
-        specifier: ^0.2.2
-        version: 0.2.2
+        specifier: ^0.2.3
+        version: 0.2.3
       '@garage/registry':
-        specifier: ^0.3.3
-        version: 0.3.3
+        specifier: ^0.3.4
+        version: 0.3.4
       '@garage/screen-schema':
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.3.1
+        version: 0.3.1
       '@garage/subgraph-kit':
         specifier: ^0.1.0
         version: 0.1.2
@@ -303,8 +303,8 @@ importers:
   apps/studio:
     dependencies:
       '@garage/components-web':
-        specifier: ^0.2.3
-        version: 0.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.2.4
+        version: 0.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@garage/design-tokens':
         specifier: ^0.1.0
         version: 0.1.0
@@ -312,8 +312,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.1
       '@garage/screen-schema':
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.3.1
+        version: 0.3.1
       '@garage/subgraph-kit':
         specifier: ^0.1.0
         version: 0.1.2
@@ -704,26 +704,26 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@garage/components-web@0.2.3':
-    resolution: {integrity: sha512-gOsMq+IIpRdMPzFkIKsah/rLVAlkRvMKc/xy9MafnObrWU/JUuwfNgGX1KrQaRBFsaXlB3EVPslYti2jeRQn5w==}
+  '@garage/components-web@0.2.4':
+    resolution: {integrity: sha512-QprrA9QYneq7ke/QandA86e9VFiYLmQ/UvBwQJ55g/XV6YWpszTdWnPn0WGs26YrTqoVMluR1P145Wo2njyEqQ==}
     peerDependencies:
       react: 19.3.1
       react-dom: 19.3.1
 
-  '@garage/contracts@0.2.2':
-    resolution: {integrity: sha512-jRgdAc3AYYR0Q3Ngn57BZqR7MM8LkpK0EGFJwZya1Z9wxEYOAIUsDhNwq/Hd4lT16ccNCwwJvlKQ75V5H4OPTA==}
+  '@garage/contracts@0.2.3':
+    resolution: {integrity: sha512-U4A4QhxPKConivFbi6+vjPA2RS2ppmPUuqUsklIJGteyrm7Co9b/ry7ZJO27wDwP/TSQluNSfI0sdDRPmZRcbA==}
 
   '@garage/design-tokens@0.1.0':
     resolution: {integrity: sha512-vEcnXVEq6wEXUmxwZLfvAmgkWizP8ky4Fid9+hoNdSVsfBttVfpW6pBIjkZoe1zK5mC03t1M5iT+PkOQwkpRmA==}
 
-  '@garage/registry@0.3.3':
-    resolution: {integrity: sha512-vVUyiqGhMGtP+G6mnCOSk4bwjtfJVMca2YlG+mqTP3TJ9CX7hvK2cGgSWvqTn36Z7uoawEbiSK00DwAHt+k10w==}
+  '@garage/registry@0.3.4':
+    resolution: {integrity: sha512-s5rZjINT5vbe5sfFJNYtdxgGzN68sL4bEg7FHmvH9XbJKby2B9w1gVaXdRjupANfznV9heygsP15GAqB/EpiqA==}
 
   '@garage/renderer@0.1.1':
     resolution: {integrity: sha512-FQ4JsVArViXPu0I9bCtT5xuOLmJS7UKmXFv+pABCteaKm6ASsnXWH7VZxylPKDdeEnkn+kA5H3vxMU3zuv2Csg==}
 
-  '@garage/renderer@0.1.5':
-    resolution: {integrity: sha512-WN6BpVz0+zngORujC0F2gxWJ9dlAO/UAIjNBvDIKagpGJcyXnpSNxHGtp7vgjKHB6gB+xq8Ls57elKu9Pf6omg==}
+  '@garage/renderer@0.1.6':
+    resolution: {integrity: sha512-/fUXc/uM1esea3SzLywWVHqDNu8FlxHZHavgbvzorB1GXZ7tnVXG6zecutK1rPiNUI6yIHoc/A0+ZqRCilp4wQ==}
 
   '@garage/sample@0.3.0':
     resolution: {integrity: sha512-GVT1YgDIfT9WyvDwNChuDVUNOVdK/SbUYUbxLx1BtxBs3ktAYTTIu7dT6ulc2+7KtzsrpHudkKR2kaEj/tixww==}
@@ -731,8 +731,8 @@ packages:
   '@garage/screen-schema@0.1.1':
     resolution: {integrity: sha512-yYITkIXPFQ8t1YY0q+4YRrMSyfdTIphg9Ha2hu/ZSwbUc9eWHrcF2GrQsFknqwB4YWPqxqTheVHRpORdv/l+mQ==}
 
-  '@garage/screen-schema@0.3.0':
-    resolution: {integrity: sha512-zGQqcO9XgjXzrK/fIcWWyyyXda4BV8vFIhYDENf8dAKrRmy5Mn2x0dwDc6vDzZAopNMHxs+PtBBshDIaI4vnKg==}
+  '@garage/screen-schema@0.3.1':
+    resolution: {integrity: sha512-rovFyulHzuGOc7Hvce6BpGx5rQ6rPgygj1/3zVOQNl1dTyf6m8QgHJ5sqTqqbpRUWxPZljxjqQO1uPJHjSjLjA==}
 
   '@garage/subgraph-kit@0.1.2':
     resolution: {integrity: sha512-TD1Uj04xHHtk15E1tqZwWcC0HLQf7rHkH765d8A7/O8Wpup2b34tbAH+HaAefXz7nERC5wj7vpAkULu1cC5jGw==}
@@ -2765,31 +2765,31 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@garage/components-web@0.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@garage/components-web@0.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@garage/contracts': 0.2.2
-      '@garage/renderer': 0.1.5
-      '@garage/screen-schema': 0.3.0
+      '@garage/contracts': 0.2.3
+      '@garage/renderer': 0.1.6
+      '@garage/screen-schema': 0.3.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@garage/contracts@0.2.2': {}
+  '@garage/contracts@0.2.3': {}
 
   '@garage/design-tokens@0.1.0': {}
 
-  '@garage/registry@0.3.3':
+  '@garage/registry@0.3.4':
     dependencies:
       '@aws-sdk/client-dynamodb': 3.1192.0
       '@aws-sdk/lib-dynamodb': 3.1192.0(@aws-sdk/client-dynamodb@3.1192.0)
-      '@garage/screen-schema': 0.3.0
+      '@garage/screen-schema': 0.3.1
 
   '@garage/renderer@0.1.1':
     dependencies:
       '@garage/screen-schema': 0.1.1
 
-  '@garage/renderer@0.1.5':
+  '@garage/renderer@0.1.6':
     dependencies:
-      '@garage/screen-schema': 0.3.0
+      '@garage/screen-schema': 0.3.1
 
   '@garage/sample@0.3.0': {}
 
@@ -2798,9 +2798,9 @@ snapshots:
       graphql: 17.1.0
       zod: 4.6.7
 
-  '@garage/screen-schema@0.3.0':
+  '@garage/screen-schema@0.3.1':
     dependencies:
-      '@garage/contracts': 0.2.2
+      '@garage/contracts': 0.2.3
       graphql: 17.1.0
       zod: 4.6.7
 

@@ -10,10 +10,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@garage/components-web": "^0.2.3",
+    "@garage/components-web": "^0.2.4",
     "@garage/design-tokens": "^0.1.0",
     "@garage/renderer": "^0.1.0",
-    "@garage/screen-schema": "^0.3.0",
+    "@garage/screen-schema": "^0.3.1",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

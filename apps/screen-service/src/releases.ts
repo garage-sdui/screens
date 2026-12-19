@@ -1,5 +1,5 @@
 import { ScreenFile } from '@garage/screen-schema';
-import { RegistryError, type Actor, type Provenance, type Registry, type ScreenMeta } from '@garage/registry';
+import { mayPublish, RegistryError, type Actor, type Provenance, type Registry, type ScreenMeta } from '@garage/registry';
 
 const ENVS = ['local', 'dev', 'staging', 'prod'];
 const bad = (message: string, problems: string[] = []) => new RegistryError('INVALID', message, problems);
@@ -85,3 +85,8 @@ export const keyOf = (file: unknown) => {
   const parsed = ScreenFile.safeParse(file);
   return parsed.success ? parsed.data.id + (parsed.data.variant ? `~${parsed.data.variant}` : '') : undefined;
 };
+
+/** A preview space may be closed by the platform team, or by a team that owns every screen in it (an empty space by anyone who may publish). */
+export async function mayDropSpace(space: Registry, namespace: string | undefined): Promise<boolean> {
+  return (await space.list()).every((meta) => mayPublish(namespace, meta.key.split('.')[0]!));
+}
