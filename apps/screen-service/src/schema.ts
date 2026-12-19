@@ -26,8 +26,10 @@ export const sdl = /* GraphQL */ `
     appVersion: String
     locale: String
     timeZone: String
-    "The team components this app was built with. A screen sends their fallbacks for any it lacks. Without it, the renderer version alone decides."
-    teamComponents: [String!]
+    "Every component this app contains, by full id (core.Card.v1, vehicles.VinCard.v1). A screen sends a fallback for any it lacks. Without it, the renderer version alone decides."
+    components: [String!]
+    "The team components an older app was built with, by name. Use components instead."
+    teamComponents: [String!] @deprecated(reason: "Send components.")
   }
 
   type Screen {

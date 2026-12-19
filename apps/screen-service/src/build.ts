@@ -1,6 +1,6 @@
 import { GraphQLError } from 'graphql';
 import {
-  checkScreenFile, componentTable, keepOnly, moduleOf, pruneLayout, RENDERER_VERSION, specFor, statePaths, type CheckContext, type Layout, type ModuleFile, type ProfileFile, type ScreenFile, type TeamComponent,
+  checkScreenFile, componentTable, hasFromList, keepOnly, moduleOf, pruneLayout, RENDERER_VERSION, specFor, statePaths, type CheckContext, type Layout, type ModuleFile, type ProfileFile, type ScreenFile, type TeamComponent,
 } from '@garage/screen-schema';
 import { pickVersion, type Registry, type ScreenVersion } from '@garage/registry';
 import { debugGraphql, startClientSpan, type BaseContext } from '@garage/subgraph-kit';
@@ -14,7 +14,9 @@ export interface ClientCtx {
   appVersion?: string;
   locale?: string;
   timeZone?: string;
-  /** The team components the app was built with. Absent from apps that don't send it. */
+  /** Every component the app contains, by full id. Absent from apps that don't send it. */
+  components?: string[] | null;
+  /** The team components an older app was built with, by name. Used only when `components` is absent. */
   teamComponents?: string[] | null;
 }
 
@@ -145,12 +147,8 @@ export interface Who {
 }
 
 /** Fills a screen file for a person: prune, adapt to the app, fetch data, keep only what is used. */
-/** Which team components the app has, if it said. */
-const hasFor = (client: ClientCtx) => {
-  if (!Array.isArray(client.teamComponents)) return undefined;
-  const has = new Set(client.teamComponents);
-  return (type: string) => has.has(type);
-};
+/** Which components the app has, if it said: the list it sends, else the team components an older app names. */
+export const hasFor = (client: ClientCtx) => hasFromList(client.components, client.teamComponents);
 
 export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' | 'version' | 'hash' | 'minRenderer'>, who: Who, client: ClientCtx, rawParams: Record<string, unknown> | null | undefined, isOn: (flag: string) => Promise<boolean>, extraInfo: Record<string, unknown> = {}): Promise<BuiltScreen> {
   const started = Date.now();

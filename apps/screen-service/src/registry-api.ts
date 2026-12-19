@@ -4,6 +4,7 @@ import { hashOf, mayPublish, RegistryError, type Actor, type Registry } from '@g
 import { tokenVerifier, type Principal } from '@garage/subgraph-kit';
 import { buildSchema, GraphQLError, parse, validate } from 'graphql';
 import { checkContextFor, fillScreen, type Deps } from './build.js';
+import { liveScreens, release, rollback } from './releases.js';
 import type { Logger } from 'pino';
 
 type Authed = Request & { who: Principal; token: string };
@@ -124,6 +125,23 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
   router.post('/screens/:key/retire', handle((req) => (owns(req, moduleOfKey(req)), registry.retire(String(req.params.key), Number(req.body?.version), actor(req), String(req.body?.note ?? '')))));
   router.post('/screens/:key/unpublish', handle((req) => (owns(req, moduleOfKey(req)), registry.unpublish(String(req.params.key), actor(req), String(req.body?.note ?? '')))));
   router.delete('/screens/:key', handle((req) => (owns(req, moduleOfKey(req)), registry.remove(String(req.params.key), actor(req), String(req.query.note ?? '')))));
+
+  /**
+   * A release: a screen made live here, with where it came from. A merge in a repository sends one to dev; a
+   * promotion sends the same file, with its hash, to the next environment. The same content again changes nothing.
+   */
+  router.post('/releases', handle(async (req) => {
+    owns(req, String(req.body?.file?.id ?? '').split('.')[0]!);
+    return release(registry, req.body, actor(req));
+  }));
+  router.post('/screens/:key/rollback', handle(async (req) => {
+    owns(req, moduleOfKey(req));
+    const to = req.body?.to;
+    if (to !== undefined && (!Number.isInteger(to) || to < 1)) throw new RegistryError('INVALID', 'to is a version number.');
+    return rollback(registry, String(req.params.key), to, actor(req));
+  }));
+  /** What is live in this environment, with each version's hash: what `garage diff` and `garage promote` compare. */
+  router.get('/live', handle(async (req) => ({ env: process.env.GARAGE_ENV ?? 'local', screens: await liveScreens(registry, typeof req.query.module === 'string' ? req.query.module : undefined) })));
 
   /** A repository's file: new screens go live, changed ones become drafts, same ones change nothing. */
   router.post('/screens-from-file', handle(async (req) => {

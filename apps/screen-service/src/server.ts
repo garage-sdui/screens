@@ -1,6 +1,6 @@
 import express from 'express';
 import { GraphQLError, GraphQLScalarType, valueFromASTUntyped } from 'graphql';
-import { backendFromEnv, Registry } from '@garage/registry';
+import { backendFromEnv, Registry, type EnvName } from '@garage/registry';
 import { createLogger, startSubgraph, tokenVerifier, type BaseContext } from '@garage/subgraph-kit';
 import { buildScreen, checkContextFor, type ClientCtx, type Deps } from './build.js';
 import { navigationFor, runAction, type RunActionInput } from './actions.js';
@@ -16,7 +16,11 @@ const jwksUrl = process.env.IDENTITY_JWKS_URL ?? 'http://identity:5430/jwks.json
 
 const backend = await backendFromEnv();
 let deps: Deps;
-const registry = new Registry(backend, () => checkContextFor(deps)());
+const ENVS: EnvName[] = ['local', 'dev', 'staging', 'prod'];
+/** Which environment this is. Production takes releases only. Unset means a developer's own machine. */
+const env = (process.env.GARAGE_ENV ?? 'local') as EnvName;
+if (!ENVS.includes(env)) throw new Error(`GARAGE_ENV is one of ${ENVS.join(', ')}, not "${env}".`);
+const registry = new Registry(backend, () => checkContextFor(deps)(), { env });
 const graphUrl = process.env.GRAPH_URL ?? 'http://subgraphs:5405';
 const identityUrl = process.env.IDENTITY_URL ?? 'http://identity:5430';
 const graphCache = createRemoteGraph(graphUrl);

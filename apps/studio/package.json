@@ -12,10 +12,10 @@
     "prebuild": "garage-team-components --kind web --dir src/team"
   },
   "dependencies": {
-    "@garage/components-web": "^0.1.0",
+    "@garage/components-web": "^0.2.2",
     "@garage/design-tokens": "^0.1.0",
     "@garage/renderer": "^0.1.0",
-    "@garage/screen-schema": "^0.1.0",
+    "@garage/screen-schema": "^0.2.2",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
@@ -23,7 +23,7 @@
     "@tailwindcss/postcss": "catalog:",
     "zod": "catalog:",
     "@garage/subgraph-kit": "^0.1.0",
-    "@garage-teams/vehicles": "^0.1.0"
+    "@garage-teams/vehicles": "^0.2.0"
   },
   "devDependencies": {
     "typescript": "catalog:",
@@ -32,6 +32,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@garage/sample": "^0.2.0",
-    "@garage/cli": "^0.3.2"
+    "@garage/cli": "^0.4.2"
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onlyWhatIsUsed, readParams } from './build.js';
+import { hasFor, onlyWhatIsUsed, readParams } from './build.js';
 
 const file = { id: 'orders.detail', title: 'Order', params: { id: { type: 'id' as const, required: true }, n: { type: 'number' as const }, kind: { type: 'choice' as const, choices: ['a', 'b'] }, day: { type: 'date' as const, default: '2026-01-02' } }, layout: { root: 'p', elements: {} } };
 
@@ -30,5 +30,27 @@ describe('data a screen still uses', () => {
   });
   it('sends nothing when no element reads data', () => {
     expect(onlyWhatIsUsed({ order: { name: 'A' } }, { root: 'p', elements: { p: { type: 'Text', props: { text: 'hi' } } } } as never)).toEqual({});
+  });
+});
+
+describe('which components an app has', () => {
+  const app = { app: 'garage-web', platform: 'web', rendererVersion: '1.1.0' };
+  it('an app that sent nothing is judged by its renderer version', () => {
+    expect(hasFor(app)).toBeUndefined();
+  });
+  it('the list an app sends decides, core included', () => {
+    const has = hasFor({ ...app, components: ['core.Card.v1', 'vehicles.VinCard.v1'] })!;
+    expect(has('core.Card.v1')).toBe(true);
+    expect(has('vehicles.VinCard.v1')).toBe(true);
+    expect(has('core.Details.v1')).toBe(false);
+  });
+  it('an older app names its team components, and has all of core', () => {
+    const has = hasFor({ ...app, teamComponents: ['VinCard'] })!;
+    expect(has('core.Details.v1')).toBe(true);
+    expect(has('vehicles.VinCard.v1')).toBe(true);
+    expect(has('upkeep.ServiceTimeline.v1')).toBe(false);
+  });
+  it('the list wins over the older names', () => {
+    expect(hasFor({ ...app, components: ['core.Text.v1'], teamComponents: ['VinCard'] })!('vehicles.VinCard.v1')).toBe(false);
   });
 });
