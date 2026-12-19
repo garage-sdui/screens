@@ -32,6 +32,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@garage/sample": "^0.2.0",
-    "@garage/cli": "^0.4.2"
+    "@garage/cli": "^0.6.1"
   }
 }

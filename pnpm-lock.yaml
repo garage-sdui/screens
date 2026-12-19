@@ -248,8 +248,8 @@ importers:
   apps/screen-service:
     dependencies:
       '@garage/registry':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.3.1
+        version: 0.3.1
       '@garage/screen-schema':
         specifier: ^0.2.2
         version: 0.2.2
@@ -331,8 +331,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@garage/cli':
-        specifier: ^0.4.2
-        version: 0.4.2
+        specifier: ^0.6.1
+        version: 0.6.1
       '@garage/sample':
         specifier: ^0.2.0
         version: 0.2.0
@@ -713,8 +713,8 @@ packages:
       react-native:
         optional: true
 
-  '@garage/cli@0.4.2':
-    resolution: {integrity: sha512-LkmL0hhHHHTqrvM6hLWIdskhbUc9WIBcEBQr0W2yXlwzj5wyCUuDlsEzihAye/RttG7V1edGSA9dcdpoolMTlQ==}
+  '@garage/cli@0.6.1':
+    resolution: {integrity: sha512-73LCbBlNp5aWm6uekLS0zG89XJcWhQ4+Yddtj0y6jyx14R7lNkORv4PDhC481+hD9aWCvSclHJm/kVa2JtyIZA==}
     hasBin: true
 
   '@garage/components-web@0.2.2':
@@ -729,8 +729,8 @@ packages:
   '@garage/design-tokens@0.1.0':
     resolution: {integrity: sha512-vEcnXVEq6wEXUmxwZLfvAmgkWizP8ky4Fid9+hoNdSVsfBttVfpW6pBIjkZoe1zK5mC03t1M5iT+PkOQwkpRmA==}
 
-  '@garage/registry@0.2.1':
-    resolution: {integrity: sha512-dBft7vpgTkII9YXO07NCPzn70UGszfBWLq0g/hO3gF5OH5uMrvXytppFq8xc3nb62FMmTBIKnW0hOylO+f9Edw==}
+  '@garage/registry@0.3.1':
+    resolution: {integrity: sha512-QZXmEz5/b75ZTIoQyPaEhisVycSj95U8WhWAJqQO1rPk/2Jlxnzoq8i3YGD8wemI/1pj2/zTxFRBrt7B8Q/d+g==}
 
   '@garage/renderer@0.1.1':
     resolution: {integrity: sha512-FQ4JsVArViXPu0I9bCtT5xuOLmJS7UKmXFv+pABCteaKm6ASsnXWH7VZxylPKDdeEnkn+kA5H3vxMU3zuv2Csg==}
@@ -2784,7 +2784,7 @@ snapshots:
     optionalDependencies:
       '@garage/design-tokens': 0.1.0
 
-  '@garage/cli@0.4.2':
+  '@garage/cli@0.6.1':
     dependencies:
       '@garage/screen-schema': 0.2.2
 
@@ -2800,7 +2800,7 @@ snapshots:
 
   '@garage/design-tokens@0.1.0': {}
 
-  '@garage/registry@0.2.1':
+  '@garage/registry@0.3.1':
     dependencies:
       '@aws-sdk/client-dynamodb': 3.1192.0
       '@aws-sdk/lib-dynamodb': 3.1192.0(@aws-sdk/client-dynamodb@3.1192.0)

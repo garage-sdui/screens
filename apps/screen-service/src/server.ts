@@ -1,6 +1,6 @@
 import express from 'express';
 import { GraphQLError, GraphQLScalarType, valueFromASTUntyped } from 'graphql';
-import { backendFromEnv, Registry, type EnvName } from '@garage/registry';
+import { backendFromEnv, dropPreview, previewBackend, Registry, type EnvName } from '@garage/registry';
 import { createLogger, startSubgraph, tokenVerifier, type BaseContext } from '@garage/subgraph-kit';
 import { buildScreen, checkContextFor, type ClientCtx, type Deps } from './build.js';
 import { navigationFor, runAction, type RunActionInput } from './actions.js';
@@ -25,7 +25,7 @@ const graphUrl = process.env.GRAPH_URL ?? 'http://subgraphs:5405';
 const identityUrl = process.env.IDENTITY_URL ?? 'http://identity:5430';
 const graphCache = createRemoteGraph(graphUrl);
 const flags = await createFlags(process.env.FLAGS_URL, log);
-deps = { registry, graphs: graphCache, flags, gatewayUrl: process.env.GATEWAY_URL ?? 'http://gateway:5400/graphql', graphUrl };
+deps = { registry, env, previewRegistry: (space) => new Registry(previewBackend(backend, space), () => checkContextFor(deps)(), { env }), dropPreview: (space) => dropPreview(backend, space), graphs: graphCache, flags, gatewayUrl: process.env.GATEWAY_URL ?? 'http://gateway:5400/graphql', graphUrl };
 
 const JSONScalar = new GraphQLScalarType({ name: 'JSON', serialize: (v) => v, parseValue: (v) => v, parseLiteral: (ast, variables) => valueFromASTUntyped(ast, variables) });
 const who = (ctx: BaseContext) => ({ principal: ctx.principal, token: ctx.token, requestId: ctx.requestId, traceparent: ctx.traceparent });

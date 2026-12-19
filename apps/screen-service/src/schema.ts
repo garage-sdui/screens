@@ -26,6 +26,8 @@ export const sdl = /* GraphQL */ `
     appVersion: String
     locale: String
     timeZone: String
+    "A preview space (pr-123): screens published to it are shown instead of the live ones, for this request only. Ignored in production."
+    preview: String
     "Every component this app contains, by full id (core.Card.v1, vehicles.VinCard.v1). A screen sends a fallback for any it lacks. Without it, the renderer version alone decides."
     components: [String!]
     "The team components an older app was built with, by name. Use components instead."

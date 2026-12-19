@@ -2,7 +2,7 @@ import { GraphQLError } from 'graphql';
 import {
   checkScreenFile, componentTable, hasFromList, keepOnly, moduleOf, pruneLayout, RENDERER_VERSION, specFor, statePaths, type CheckContext, type Layout, type ModuleFile, type ProfileFile, type ScreenFile, type TeamComponent,
 } from '@garage/screen-schema';
-import { pickVersion, type Registry, type ScreenVersion } from '@garage/registry';
+import { PREVIEW_SPACE, pickVersion, type EnvName, type Registry, type ScreenVersion, type Viewer } from '@garage/registry';
 import { debugGraphql, startClientSpan, type BaseContext } from '@garage/subgraph-kit';
 import type { Flags } from './flags.js';
 import type { GraphCache } from './graph.js';
@@ -14,6 +14,8 @@ export interface ClientCtx {
   appVersion?: string;
   locale?: string;
   timeZone?: string;
+  /** A preview space to read screens from first (not honoured in production). */
+  preview?: string | null;
   /** Every component the app contains, by full id. Absent from apps that don't send it. */
   components?: string[] | null;
   /** The team components an older app was built with, by name. Used only when `components` is absent. */
@@ -22,6 +24,12 @@ export interface ClientCtx {
 
 export interface Deps {
   registry: Registry;
+  /** Which environment this is. Production never reads a preview space. */
+  env?: EnvName | undefined;
+  /** The registry of one preview space: the same storage under its own prefix. */
+  previewRegistry?: ((space: string) => Registry) | undefined;
+  /** Removes everything in a preview space; returns how many items went. */
+  dropPreview?: ((space: string) => Promise<number>) | undefined;
   graphs: GraphCache;
   flags: Flags;
   gatewayUrl: string;
@@ -195,6 +203,22 @@ export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' 
   };
 }
 
+/**
+ * The version of a screen one person gets. With a preview space (and not in production), the space's own
+ * screens are tried first and the environment's after, so a preview shows the whole app with only the
+ * changed screens different. A space that is unknown or badly named is skipped without a word.
+ */
+export async function pickScreenVersion(deps: Pick<Deps, 'registry' | 'env' | 'previewRegistry'>, key: string, viewer: Viewer, space?: string | null) {
+  const inSpace = space && deps.env !== 'prod' && deps.previewRegistry && PREVIEW_SPACE.test(space) ? deps.previewRegistry(space) : undefined;
+  let tooOld = false;
+  for (const registry of inSpace ? [inSpace, deps.registry] : [deps.registry]) {
+    const attempt = await pickVersion(registry, key, viewer);
+    if (attempt === 'update_required') tooOld = true;
+    else if (attempt) return attempt;
+  }
+  return tooOld ? ('update_required' as const) : undefined;
+}
+
 /** The whole path for `screen`: profile, permission, variant, version, then fill. */
 export async function buildScreen(deps: Deps, id: string, rawParams: Record<string, unknown> | null | undefined, who: Who, client: ClientCtx): Promise<BuiltScreen> {
   const isOn = deps.flags.forRequest(who.principal);
@@ -213,7 +237,7 @@ export async function buildScreen(deps: Deps, id: string, rawParams: Record<stri
   let picked: { version: ScreenVersion; viaRollout: boolean } | undefined;
   let tooOld = false;
   for (const key of [`${id}~${who.principal.role}`, id]) {
-    const attempt = await pickVersion(deps.registry, key, viewer);
+    const attempt = await pickScreenVersion(deps, key, viewer, client.preview);
     if (attempt === 'update_required') tooOld = true;
     else if (attempt) {
       picked = attempt;

@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from 'express';
 import { checkScreenFile, ModuleFile, type ModuleFile as ModuleFileT, ProfileFile, checkModuleFile, registryKey, ScreenFile, checkTeamComponents, type TeamComponent, paramHint } from '@garage/screen-schema';
-import { hashOf, mayPublish, RegistryError, type Actor, type Registry } from '@garage/registry';
+import { hashOf, mayPublish, PREVIEW_SPACE, RegistryError, type Actor, type Registry } from '@garage/registry';
 import { tokenVerifier, type Principal } from '@garage/subgraph-kit';
 import { buildSchema, GraphQLError, parse, validate } from 'graphql';
 import { checkContextFor, fillScreen, type Deps } from './build.js';
@@ -142,6 +142,25 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
   }));
   /** What is live in this environment, with each version's hash: what `garage diff` and `garage promote` compare. */
   router.get('/live', handle(async (req) => ({ env: process.env.GARAGE_ENV ?? 'local', screens: await liveScreens(registry, typeof req.query.module === 'string' ? req.query.module : undefined) })));
+
+  /**
+   * A preview space: screens published to it show instead of the live ones for a request that names it, and
+   * nothing else changes. It expires by itself (seven days), and closing a pull request drops it at once.
+   * Production has none.
+   */
+  const space = (req: Request) => {
+    if (deps.env === 'prod' || !deps.previewRegistry) throw new RegistryError('FORBIDDEN', 'Production has no preview spaces.');
+    const name = String(req.params.space);
+    if (!PREVIEW_SPACE.test(name)) throw new RegistryError('INVALID', `"${name}" is not a preview space name such as pr-123 or new-help-page.`);
+    return name;
+  };
+  router.post('/previews/:space/screens', handle(async (req) => {
+    const name = space(req);
+    owns(req, String(req.body?.file?.id ?? '').split('.')[0]!);
+    const { result, version } = await deps.previewRegistry!(name).release(req.body?.file, actor(req), {});
+    return { space: name, result, key: version.key, version: version.version, hash: version.hash };
+  }));
+  router.delete('/previews/:space', handle(async (req) => ({ space: space(req), removed: await deps.dropPreview!(String(req.params.space)) })));
 
   /** A repository's file: new screens go live, changed ones become drafts, same ones change nothing. */
   router.post('/screens-from-file', handle(async (req) => {
