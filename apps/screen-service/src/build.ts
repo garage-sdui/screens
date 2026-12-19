@@ -1,6 +1,6 @@
 import { GraphQLError } from 'graphql';
 import {
-  checkScreenFile, componentTable, hasFromList, keepOnly, moduleOf, pruneLayout, RENDERER_VERSION, specFor, statePaths, type CheckContext, type Layout, type ModuleFile, type ProfileFile, type ScreenFile, type TeamComponent,
+  checkScreenFile, componentTable, hasFromList, keepOnly, moduleOf, pruneLayout, RENDERER_VERSION, specFor, statePaths, type CheckContext, type Layout, type ModuleFile, type ProfileFile, type ScreenFile,
 } from '@garage/screen-schema';
 import { PREVIEW_SPACE, pickVersion, type EnvName, type Registry, type ScreenVersion, type Viewer } from '@garage/registry';
 import { debugGraphql, startClientSpan, type BaseContext } from '@garage/subgraph-kit';
@@ -39,15 +39,12 @@ export interface Deps {
 
 const code = (message: string, code: string, extra: Record<string, unknown> = {}) => new GraphQLError(message, { extensions: { code, ...extra } });
 
-/** The names of flags and team components every module publishes. Used by checks and by requests. */
+/** The modules, and the names of the flags every module publishes. Used by checks and by requests. */
 export async function worldOf(registry: Registry) {
   const modules = await registry.docs<ModuleFile>('module');
-  const components = await registry.docs<TeamComponent[]>('components');
   return {
     modules: new Map(modules.map((m) => [m.id, m.body])),
     knownFlags: new Set(modules.flatMap((m) => m.body.flags)),
-    // The same component can be stored with two modules of one team: it counts once.
-    teamComponents: [...new Map(components.flatMap((c) => c.body).map((c) => [c.type, c] as const)).values()],
   };
 }
 
@@ -55,7 +52,7 @@ export async function worldOf(registry: Registry) {
 export const checkContextFor = (deps: Pick<Deps, 'registry' | 'graphs'>) => async (): Promise<CheckContext> => {
   const world = await worldOf(deps.registry);
   const composed = await deps.graphs.current();
-  return { knownFlags: world.knownFlags, teamComponents: world.teamComponents, ...(composed.schema && { graph: composed.schema }) };
+  return { knownFlags: world.knownFlags, ...(composed.schema && { graph: composed.schema }) };
 };
 
 export async function profileFor(registry: Registry, app: string): Promise<ProfileFile> {
@@ -162,7 +159,7 @@ export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' 
   const started = Date.now();
   const file = record.file;
   const world = await worldOf(deps.registry);
-  const table = componentTable(world.teamComponents);
+  const table = componentTable();
   const flagNames = [...world.knownFlags];
   const on = new Set((await Promise.all(flagNames.map(async (f) => ((await isOn(f)) ? [f] : [])))).flat());
   const layout = specFor(pruneLayout(file.layout, { permissions: who.principal.permissions, flags: on }), client.rendererVersion || RENDERER_VERSION, table, hasFor(client));

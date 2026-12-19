@@ -17,7 +17,8 @@ The screen service reads the combined graph from the subgraph registry (`GRAPH_U
 against it, publishes its own part of the graph to it on start (retrying until it answers), and answers the
 registry's question "would a screen break?" at `POST /internal/graph-impact`.
 
-The Studio shows the teams' own components in its previews: `@garage-teams/*` packages are listed as
-dependencies and registered by `garage-team-components` before each build.
+The Studio holds no team's component code: in a preview a team component shows as the fallback its contract
+names (the website, with `?preview=<space>`, draws the real one). The component list (`/components`) comes from
+the contracts in the sdk.
 
 Data: DynamoDB table `garage-registry`. `profiles/` holds the starting app profiles; once published, they are changed in the Studio.

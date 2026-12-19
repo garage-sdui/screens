@@ -68,4 +68,3 @@ minimumReleaseAgeExclude:
   - next@16.5.2
   # The platform's own packages: no waiting period, they come from our registry.
   - '@garage/*'
-  - '@garage-teams/*'

@@ -1,9 +1,10 @@
 import express, { type Request, type Response } from 'express';
-import { checkScreenFile, ModuleFile, type ModuleFile as ModuleFileT, ProfileFile, checkModuleFile, registryKey, ScreenFile, checkTeamComponents, type TeamComponent, paramHint } from '@garage/screen-schema';
+import { checkScreenFile, ModuleFile, type ModuleFile as ModuleFileT, ProfileFile, checkModuleFile, registryKey, ScreenFile, domainComponents, paramHint } from '@garage/screen-schema';
 import { hashOf, mayPublish, PREVIEW_SPACE, RegistryError, type Actor, type Registry } from '@garage/registry';
 import { tokenVerifier, type Principal } from '@garage/subgraph-kit';
 import { buildSchema, GraphQLError, parse, validate } from 'graphql';
 import { checkContextFor, fillScreen, type Deps } from './build.js';
+import { canonicalType } from '@garage/contracts';
 import { liveScreens, release, rollback } from './releases.js';
 import type { Logger } from 'pino';
 
@@ -90,13 +91,6 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
     const sent = ModuleFile.safeParse(req.body?.module);
     const module = sent.success && sent.data.id === moduleId ? sent.data : parsed.success ? (await registry.getDoc<ModuleFileT>('module', moduleId))?.body : undefined;
     if (sent.success && sent.data.id === moduleId) ctx.knownFlags = new Set([...(ctx.knownFlags ?? []), ...sent.data.flags]);
-    if (req.body?.components !== undefined) {
-      const problems = checkTeamComponents(req.body.components);
-      if (problems.length > 0) throw new RegistryError('INVALID', 'The components sent with the check are not valid.', problems);
-      const mine = req.body.components as TeamComponent[];
-      const types = new Set(mine.map((c) => c.type));
-      ctx.teamComponents = [...(ctx.teamComponents ?? []).filter((c) => !types.has(c.type)), ...mine];
-    }
     return { problems: checkScreenFile(req.body?.file, { ...ctx, ...(module && { module }) }) };
   }));
   router.post('/screens', handle(async (req) => {
@@ -219,13 +213,6 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
     const body = ModuleFile.parse(req.body.module);
     if (body.id !== req.params.id) throw new RegistryError('INVALID', 'The id does not match.');
     const version = await registry.putDoc('module', body.id, body, actor(req));
-    const components = req.body?.components as TeamComponent[] | undefined;
-    if (components) {
-      const others = (await registry.docs<TeamComponent[]>('components')).filter((d) => !mayPublish((req as Authed).who.ns, d.id)).flatMap((d) => d.body.map((c) => c.type));
-      const bad = checkTeamComponents(components, others);
-      if (bad.length > 0) throw new RegistryError('INVALID', 'The components did not pass their checks.', bad);
-      await registry.putDoc('components', body.id, components, actor(req));
-    }
     return { version };
   }));
   router.get('/profiles', handle(async () => (await registry.docs<never>('profile')).map((d) => ({ id: d.id, version: d.version, ...(d.body as object) }))));
@@ -246,13 +233,9 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
     const modules = await registry.docs<{ id: string; flags: string[] }>('module');
     return modules.flatMap((m) => m.body.flags.map((key) => ({ key, module: m.id })));
   }));
-  // A team repo with two modules publishes its one components file with each module, so a component can be stored twice.
-  // It is one component: listed once, under the module that published it first.
-  router.get('/components', handle(async () => {
-    const seen = new Map<string, TeamComponent & { module: string }>();
-    for (const d of await registry.docs<TeamComponent[]>('components')) for (const c of d.body) if (!seen.has(c.type)) seen.set(c.type, { ...c, module: d.id });
-    return [...seen.values()];
-  }));
+  // The components teams own are the contracts this service was built with (sdk/contracts/<team>/), not something a
+  // team publishes: one list, each component once, under the module named like its namespace.
+  router.get('/components', handle(async () => domainComponents().map((c) => ({ id: canonicalType(c.type), type: c.type, description: c.description, since: c.since, module: canonicalType(c.type).split('.')[0]!, fallback: c.fallback }))));
   router.get('/history/:kind/:id', handle(async (req) => registry.docHistory(String(req.params.kind) as never, String(req.params.id))));
   router.get('/key/:id', handle(async (req) => ({ key: registryKey({ id: String(req.params.id) }) })));
   return router;

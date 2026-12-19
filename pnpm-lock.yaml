@@ -247,6 +247,9 @@ importers:
 
   apps/screen-service:
     dependencies:
+      '@garage/contracts':
+        specifier: ^0.2.2
+        version: 0.2.2
       '@garage/registry':
         specifier: ^0.3.1
         version: 0.3.1
@@ -293,9 +296,6 @@ importers:
 
   apps/studio:
     dependencies:
-      '@garage-teams/vehicles':
-        specifier: ^0.2.0
-        version: 0.2.0(@garage/design-tokens@0.1.0)(react@19.3.1)
       '@garage/components-web':
         specifier: ^0.2.2
         version: 0.2.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -330,9 +330,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@garage/cli':
-        specifier: ^0.6.1
-        version: 0.6.1
       '@garage/sample':
         specifier: ^0.2.0
         version: 0.2.0
@@ -700,22 +697,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@garage-teams/vehicles@0.2.0':
-    resolution: {integrity: sha512-H7IyEk19INR5bze2vQ7d+R0/oENPsNptBungqJOIz1ZL+aMVT6ljCHR3BaW78NlfjbIP0GPOPzoxF86aai/fgg==}
-    peerDependencies:
-      '@garage/design-tokens': '*'
-      react: '*'
-      react-native: '*'
-    peerDependenciesMeta:
-      '@garage/design-tokens':
-        optional: true
-      react-native:
-        optional: true
-
-  '@garage/cli@0.6.1':
-    resolution: {integrity: sha512-73LCbBlNp5aWm6uekLS0zG89XJcWhQ4+Yddtj0y6jyx14R7lNkORv4PDhC481+hD9aWCvSclHJm/kVa2JtyIZA==}
-    hasBin: true
 
   '@garage/components-web@0.2.2':
     resolution: {integrity: sha512-IkVYNYPBch4rZdZcvaiMh5Pa3stnT1ZeeBkL7Cfplo8j98vxlfxFajEaM7+Ah4fZos7kwqJdmsEnIuAsx5zAkw==}
@@ -2777,16 +2758,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
-
-  '@garage-teams/vehicles@0.2.0(@garage/design-tokens@0.1.0)(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
-    optionalDependencies:
-      '@garage/design-tokens': 0.1.0
-
-  '@garage/cli@0.6.1':
-    dependencies:
-      '@garage/screen-schema': 0.2.2
 
   '@garage/components-web@0.2.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

@@ -7,9 +7,7 @@
     "build": "next build",
     "start": "next start -p 5300",
     "dev": "next dev -p 5300",
-    "test": "vitest run --passWithNoTests",
-    "predev": "garage-team-components --kind web --dir src/team",
-    "prebuild": "garage-team-components --kind web --dir src/team"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@garage/components-web": "^0.2.2",
@@ -22,8 +20,7 @@
     "tailwindcss": "catalog:",
     "@tailwindcss/postcss": "catalog:",
     "zod": "catalog:",
-    "@garage/subgraph-kit": "^0.1.0",
-    "@garage-teams/vehicles": "^0.2.0"
+    "@garage/subgraph-kit": "^0.1.0"
   },
   "devDependencies": {
     "typescript": "catalog:",
@@ -31,7 +28,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@garage/sample": "^0.2.0",
-    "@garage/cli": "^0.6.1"
+    "@garage/sample": "^0.2.0"
   }
 }

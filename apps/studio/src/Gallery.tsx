@@ -1,6 +1,5 @@
 'use client';
 import { ScreenView } from '@garage/components-web';
-import './team';
 import type { AppActions, ScreenAnswer } from '@garage/renderer';
 
 const noop: AppActions = { navigate: () => undefined, setParams: () => undefined, refresh: () => undefined, toast: () => undefined, submit: async () => undefined };

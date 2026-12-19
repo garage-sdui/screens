@@ -1,6 +1,5 @@
 'use client';
 import { ScreenView } from '@garage/components-web';
-import './team';
 import type { AppActions, ScreenAnswer } from '@garage/renderer';
 import { components, RENDERER_VERSION, SUPPORTED_RENDERERS, type CoreType, type ScreenFile, paramHint } from '@garage/screen-schema';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
