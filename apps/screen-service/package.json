@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@garage/contracts": "^0.2.2",
-    "@garage/registry": "^0.3.2",
-    "@garage/screen-schema": "^0.2.2",
+    "@garage/registry": "^0.3.3",
+    "@garage/screen-schema": "^0.3.0",
     "@garage/subgraph-kit": "^0.1.0",
     "@openfeature/ofrep-provider": "catalog:",
     "@openfeature/server-sdk": "catalog:",

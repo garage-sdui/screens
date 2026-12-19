@@ -10,10 +10,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@garage/components-web": "^0.2.2",
+    "@garage/components-web": "^0.2.3",
     "@garage/design-tokens": "^0.1.0",
     "@garage/renderer": "^0.1.0",
-    "@garage/screen-schema": "^0.2.2",
+    "@garage/screen-schema": "^0.3.0",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
@@ -28,6 +28,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@garage/sample": "^0.2.0"
+    "@garage/sample": "^0.3.0"
   }
 }
