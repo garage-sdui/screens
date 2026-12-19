@@ -254,8 +254,8 @@ importers:
         specifier: ^0.2.3
         version: 0.2.3
       '@garage/registry':
-        specifier: ^0.3.5
-        version: 0.3.5
+        specifier: ^0.4.0
+        version: 0.4.0
       '@garage/screen-schema':
         specifier: ^0.4.0
         version: 0.4.0
@@ -716,8 +716,8 @@ packages:
   '@garage/design-tokens@0.1.0':
     resolution: {integrity: sha512-vEcnXVEq6wEXUmxwZLfvAmgkWizP8ky4Fid9+hoNdSVsfBttVfpW6pBIjkZoe1zK5mC03t1M5iT+PkOQwkpRmA==}
 
-  '@garage/registry@0.3.5':
-    resolution: {integrity: sha512-nIxXchaySXzDmfnc/TgzRv/9r3ocZUhrycurDn+YSIH7ZBmyb+vI1e6t6vcOhT2UA0o+Lj6teq5zdjAN2NOKiQ==}
+  '@garage/registry@0.4.0':
+    resolution: {integrity: sha512-Bt9/KJUdcM6N+/XVx0al1Fctqz7T3FEq8MH8d4Y4fMWbDCJrv7hMLvdCeK1SG0G/79ZRvu2vLuYyWqS9s1iubQ==}
 
   '@garage/renderer@0.1.1':
     resolution: {integrity: sha512-FQ4JsVArViXPu0I9bCtT5xuOLmJS7UKmXFv+pABCteaKm6ASsnXWH7VZxylPKDdeEnkn+kA5H3vxMU3zuv2Csg==}
@@ -2780,7 +2780,7 @@ snapshots:
 
   '@garage/design-tokens@0.1.0': {}
 
-  '@garage/registry@0.3.5':
+  '@garage/registry@0.4.0':
     dependencies:
       '@aws-sdk/client-dynamodb': 3.1192.0
       '@aws-sdk/lib-dynamodb': 3.1192.0(@aws-sdk/client-dynamodb@3.1192.0)

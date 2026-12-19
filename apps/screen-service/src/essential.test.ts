@@ -52,4 +52,22 @@ describe('a screen with an essential element', () => {
     (hidden.layout.elements.b as Record<string, unknown>).requires = 'vehicles:admin';
     expect((await typeOf(await world([hidden]), WITHOUT_CARD)).type).toBeUndefined();
   });
+
+  it('keeps serving the live version to an app that cannot draw the version being rolled out', async () => {
+    const deps = await world([screen(false)]);
+    await deps.registry.release({ ...screen(true), title: 'Vehicle, new' }, ME, {}, { percent: 100 });
+    const lacking = await buildScreen(deps, 'vehicles.detail', {}, who, { ...WEB, components: WITHOUT_CARD });
+    expect(lacking.version).toBe(1);
+    expect(lacking.layout.elements.b?.type).toBe('Text');
+    const having = await buildScreen(deps, 'vehicles.detail', {}, who, { ...WEB, components: WITH_CARD });
+    expect(having.version).toBe(2);
+  });
+
+  it('gives an app that lacks the component the newest older version that does not need it, and else asks it to update', async () => {
+    const deps = await world([screen(false)]);
+    await deps.registry.release({ ...screen(true), title: 'Vehicle, new' }, ME);
+    expect((await buildScreen(deps, 'vehicles.detail', {}, who, { ...WEB, components: WITHOUT_CARD })).version).toBe(1);
+    const onlyEssential = await world([screen(true)]);
+    await expect(buildScreen(onlyEssential, 'vehicles.detail', {}, who, { ...WEB, components: WITHOUT_CARD })).rejects.toMatchObject({ extensions: { code: 'UPDATE_REQUIRED' } });
+  });
 });

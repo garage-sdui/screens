@@ -234,7 +234,10 @@ export async function buildScreen(deps: Deps, id: string, rawParams: Record<stri
   const world = await worldOf(deps.registry);
   const flagNames = [...world.knownFlags];
   const on = new Set((await Promise.all(flagNames.map(async (f) => ((await isOn(f)) ? [f] : [])))).flat());
-  const viewer = { sub: who.principal.sub, tenant: who.principal.tenant, renderer: client.rendererVersion, flags: on as ReadonlySet<string> };
+  // An essential element has no stand-in. A version with one this app cannot draw itself is passed over, like a
+  // version its renderer is too old for: the live one stands in for the rolling one, an older one for the live
+  // one, and the default layout for a role's variant.
+  const viewer = { sub: who.principal.sub, tenant: who.principal.tenant, renderer: client.rendererVersion, flags: on as ReadonlySet<string>, accepts: (v: ScreenVersion) => !lacksEssential(v.file, who.principal, on, client) };
 
   // This person's variant first (named for their role), then the default layout.
   let picked: { version: ScreenVersion; viaRollout: boolean } | undefined;
@@ -243,12 +246,6 @@ export async function buildScreen(deps: Deps, id: string, rawParams: Record<stri
     const attempt = await pickScreenVersion(deps, key, viewer, client.preview);
     if (attempt === 'update_required') tooOld = true;
     else if (attempt) {
-      // An essential element has no stand-in. An app that cannot draw one itself is passed over for this
-      // screen, and the next candidate (the default layout, after a role's variant) is tried.
-      if (lacksEssential(attempt.version.file, who.principal, on, client)) {
-        tooOld = true;
-        continue;
-      }
       picked = attempt;
       break;
     }
