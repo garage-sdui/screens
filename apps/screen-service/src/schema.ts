@@ -26,6 +26,8 @@ export const sdl = /* GraphQL */ `
     appVersion: String
     locale: String
     timeZone: String
+    "The team components this app was built with. A screen sends their fallbacks for any it lacks. Without it, the renderer version alone decides."
+    teamComponents: [String!]
   }
 
   type Screen {

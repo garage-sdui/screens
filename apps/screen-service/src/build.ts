@@ -14,6 +14,8 @@ export interface ClientCtx {
   appVersion?: string;
   locale?: string;
   timeZone?: string;
+  /** The team components the app was built with. Absent from apps that don't send it. */
+  teamComponents?: string[] | null;
 }
 
 export interface Deps {
@@ -143,6 +145,13 @@ export interface Who {
 }
 
 /** Fills a screen file for a person: prune, adapt to the app, fetch data, keep only what is used. */
+/** Which team components the app has, if it said. */
+const hasFor = (client: ClientCtx) => {
+  if (!Array.isArray(client.teamComponents)) return undefined;
+  const has = new Set(client.teamComponents);
+  return (type: string) => has.has(type);
+};
+
 export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' | 'version' | 'hash' | 'minRenderer'>, who: Who, client: ClientCtx, rawParams: Record<string, unknown> | null | undefined, isOn: (flag: string) => Promise<boolean>, extraInfo: Record<string, unknown> = {}): Promise<BuiltScreen> {
   const started = Date.now();
   const file = record.file;
@@ -150,7 +159,7 @@ export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' 
   const table = componentTable(world.teamComponents);
   const flagNames = [...world.knownFlags];
   const on = new Set((await Promise.all(flagNames.map(async (f) => ((await isOn(f)) ? [f] : [])))).flat());
-  const layout = specFor(pruneLayout(file.layout, { permissions: who.principal.permissions, flags: on }), client.rendererVersion || RENDERER_VERSION, table);
+  const layout = specFor(pruneLayout(file.layout, { permissions: who.principal.permissions, flags: on }), client.rendererVersion || RENDERER_VERSION, table, hasFor(client));
 
   const { params, variables } = readParams(file, rawParams);
   let data: Record<string, unknown> = {};
