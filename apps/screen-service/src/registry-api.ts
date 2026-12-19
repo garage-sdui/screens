@@ -1,10 +1,10 @@
 import express, { type Request, type Response } from 'express';
-import { checkScreenFile, ModuleFile, type ModuleFile as ModuleFileT, ProfileFile, checkModuleFile, registryKey, ScreenFile, domainComponents, paramHint } from '@garage/screen-schema';
+import { checkScreenFile, ModuleFile, type ModuleFile as ModuleFileT, ProfileFile, checkModuleFile, registryKey, ScreenFile, paramHint } from '@garage/screen-schema';
 import { hashOf, mayPublish, PREVIEW_SPACE, RegistryError, type Actor, type Registry } from '@garage/registry';
 import { tokenVerifier, type Principal } from '@garage/subgraph-kit';
 import { buildSchema, GraphQLError, parse, validate } from 'graphql';
 import { checkContextFor, fillScreen, type Deps } from './build.js';
-import { canonicalType } from '@garage/contracts';
+import { loadContracts, shortType } from '@garage/contracts';
 import { liveScreens, release, rollback } from './releases.js';
 import type { Logger } from 'pino';
 
@@ -92,18 +92,6 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
     const module = sent.success && sent.data.id === moduleId ? sent.data : parsed.success ? (await registry.getDoc<ModuleFileT>('module', moduleId))?.body : undefined;
     if (sent.success && sent.data.id === moduleId) ctx.knownFlags = new Set([...(ctx.knownFlags ?? []), ...sent.data.flags]);
     return { problems: checkScreenFile(req.body?.file, { ...ctx, ...(module && { module }) }) };
-  }));
-  router.post('/screens', handle(async (req) => {
-    const id = String(req.body?.file?.id ?? '');
-    owns(req, id.split('.')[0]!);
-    return registry.create(req.body.file, actor(req), String(req.body.note ?? ''));
-  }));
-  router.post('/screens/:key/save', handle(async (req) => {
-    owns(req, String(req.params.key).split('.')[0]!);
-    // The screen saved is the one in the address: a file for another screen is refused, not saved there.
-    const parsed = ScreenFile.safeParse(req.body?.file);
-    if (parsed.success && registryKey(parsed.data) !== String(req.params.key)) throw new RegistryError('INVALID', `This file is for "${registryKey(parsed.data)}", not "${req.params.key}".`);
-    return registry.save(req.body.file, Number(req.body.baseVersion), actor(req), String(req.body.note ?? ''));
   }));
   /** A screen's module is the part of its key before the first dot (orders.detail~manager is the orders module). */
   const moduleOfKey = (req: Request) => String(req.params.key).split('.')[0]!;
@@ -235,7 +223,7 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
   }));
   // The components teams own are the contracts this service was built with (sdk/contracts/<team>/), not something a
   // team publishes: one list, each component once, under the module named like its namespace.
-  router.get('/components', handle(async () => domainComponents().map((c) => ({ id: canonicalType(c.type), type: c.type, description: c.description, since: c.since, module: canonicalType(c.type).split('.')[0]!, fallback: c.fallback }))));
+  router.get('/components', handle(async () => loadContracts().filter((c) => !c.id.startsWith('core.')).map((c) => ({ id: c.id, type: shortType(c.id), description: c.description, since: c.since ?? '1.0.0', module: c.id.split('.')[0]!, props: c.props, example: c.example, fallback: c.fallback }))));
   router.get('/history/:kind/:id', handle(async (req) => registry.docHistory(String(req.params.kind) as never, String(req.params.id))));
   router.get('/key/:id', handle(async (req) => ({ key: registryKey({ id: String(req.params.id) }) })));
   return router;

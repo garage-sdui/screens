@@ -5,7 +5,7 @@ import type { AppActions, ScreenAnswer } from '@garage/renderer';
 const noop: AppActions = { navigate: () => undefined, setParams: () => undefined, refresh: () => undefined, toast: () => undefined, submit: async () => undefined };
 const sample = { items: [{ id: '1', name: 'First', count: 3, status: 'active' }, { id: '2', name: 'Second', count: 5, status: 'done' }], page: { next: '2' } };
 
-export function Gallery({ core, team }: { core: { type: string; description: string; since: string; example: Record<string, unknown>; container: boolean; fallback: unknown }[]; team: { type: string; description: string; since: string; module: string }[] }) {
+export function Gallery({ core, team }: { core: { type: string; description: string; since: string; example: Record<string, unknown>; container: boolean; fallback: unknown }[]; team: { id: string; type: string; description: string; since: string; module: string; props?: { properties?: Record<string, unknown>; required?: string[] }; example?: Record<string, unknown>; fallback?: { type: string; props: Record<string, unknown> } }[] }) {
   return (
     <div className="flex flex-col gap-lg">
       <h1 className="font-display text-2xl">Components</h1>
@@ -22,7 +22,21 @@ export function Gallery({ core, team }: { core: { type: string; description: str
           </section>
         );
       })}
-      {team.length > 0 ? <section><h2 className="font-display text-lg">Team components</h2><ul>{team.map((t) => <li key={`${t.module}:${t.type}`}><strong>{t.type}</strong> from {t.module}: {t.description} (since app {t.since})</li>)}</ul></section> : null}
+      {team.length > 0 ? (
+        <section aria-label="Team components">
+          <h2 className="font-display text-lg">Team components</h2>
+          <p className="text-sm text-muted">Each team writes its own in the web and phone apps, from a contract in the sdk. The Studio holds no team's code, so an app without one draws the fallback shown here.</p>
+          {team.map((t) => (
+            <section key={t.id} id={t.id} className="mt-sm rounded-sm border border-line bg-surface p-md">
+              <h3 className="font-display text-base">{t.type} <span className="text-sm text-muted">from {t.module}, since app {t.since}</span></h3>
+              <p className="text-sm text-muted">{t.description}</p>
+              <p className="text-sm">Props: {Object.keys(t.props?.properties ?? {}).map((p) => `${p}${t.props?.required?.includes(p) ? ' (required)' : ''}`).join(', ') || 'none'}</p>
+              {t.fallback ? <div className="my-sm rounded-sm border border-dashed border-line bg-paper p-md"><p className="mb-1 text-xs text-muted">An app without it draws:</p><ScreenView screen={{ id: 'gallery.fallback', version: 1, params: {}, problems: [], data: {}, layout: { root: 'x', elements: { x: { type: t.fallback.type, props: t.fallback.props } } } }} app={noop} hrefFor={(s) => `/${s}`} /></div> : null}
+              {t.example ? <details><summary className="cursor-pointer text-sm font-semibold">Example props</summary><pre className="overflow-auto text-xs">{JSON.stringify(t.example, null, 2)}</pre></details> : null}
+            </section>
+          ))}
+        </section>
+      ) : null}
     </div>
   );
 }

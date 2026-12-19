@@ -16,6 +16,14 @@ export const sdl = /* GraphQL */ `
   type Mutation {
     "Runs one of a published screen's actions, as the signed-in person."
     runAction(input: RunActionInput!, ctx: ClientContext!): ActionResult!
+    "A screen tells the screen service that something on it could not be drawn. The report is logged with the team that owns the screen."
+    reportClientError(input: ClientErrorInput!, ctx: ClientContext!): Boolean!
+  }
+
+  input ClientErrorInput {
+    screen: String!
+    element: String
+    message: String!
   }
 
   "What the app says about itself. The business comes from the token, never from here."

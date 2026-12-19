@@ -104,16 +104,15 @@ export function Editor({ initial, canPublish, people }: { initial: Initial; canP
     setStatus(`${label}: done.`);
   };
 
-  const save = async () => {
+  /** A change is a pull request on the team's repository; a merge releases it. Nothing is stored here. */
+  const openPr = async () => {
     if (!parsed.file) return;
-    setStatus('Saving…');
-    const r = await api<{ version: number }>(`/api/registry/screens/${encodeURIComponent(key)}/save`, 'POST', { file: parsed.file, baseVersion: base, note });
-    if (!r.ok) return void setStatus(`Not saved: ${[r.data.message, ...(r.data.problems ?? [])].filter(Boolean).join(' · ')}`);
-    const fresh = await reload((r.data as { version: number }).version);
-    if (fresh) setBase(fresh.meta.latestVersion);
+    setStatus('Opening a pull request…');
+    const r = await api<{ url: string; branch: string }>('/api/pull-request', 'POST', { file: parsed.file, note });
+    if (!r.ok) return void setStatus(`No pull request: ${[r.data.message, ...(r.data.problems ?? [])].filter(Boolean).join(' · ')}`);
     setDirty(false);
     setNote('');
-    setStatus(`Saved as version ${(r.data as { version: number }).version}, a draft. Nobody sees it yet.`);
+    setStatus(`Opened a pull request: ${(r.data as { url: string }).url} (branch ${(r.data as { branch: string }).branch}). Nobody sees the change until it is merged and released.`);
   };
 
   const noop: AppActions = useMemo(() => ({
@@ -138,6 +137,7 @@ export function Editor({ initial, canPublish, people }: { initial: Initial; canP
           </p>
         </div>
         <button type="button" className={secondary} onClick={() => setShowLog((s) => !s)}>{showLog ? 'Hide change log' : 'Change log'}</button>
+        <a href={`/screens/${encodeURIComponent(key)}/diff`} className={`${secondary} inline-flex items-center`}>Compare with another environment</a>
       </div>
 
       <p role="status" className="min-h-6 text-sm text-muted">{status}</p>
@@ -239,13 +239,13 @@ export function Editor({ initial, canPublish, people }: { initial: Initial; canP
         </section>
       </div>
 
-      <section aria-label="Save and publish" className="rounded-sm border border-line bg-surface p-md">
-        <h2 className="font-display text-lg">Save and publish</h2>
+      <section aria-label="Pull request and releases" className="rounded-sm border border-line bg-surface p-md">
+        <h2 className="font-display text-lg">Change and release</h2>
         {!canPublish ? <p className="text-muted">You can look at this screen, but not change it.</p> : (
           <div className="mt-sm flex flex-col gap-md">
             <div className="flex flex-wrap items-end gap-sm">
               <div className="flex flex-col"><label htmlFor="note" className="text-sm font-semibold">Note (what changed, and why)</label><input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Shorter heading, a link to help" className="min-h-11 w-72 rounded-sm border border-muted px-2" /></div>
-              <button type="button" className={primary} disabled={!parsed.file || problems.length > 0} onClick={save}>Save as draft</button>
+              <button type="button" className={primary} disabled={!parsed.file || problems.length > 0} onClick={openPr}>Open a pull request</button>
             </div>
             <div className="flex flex-wrap items-end gap-sm">
               <div className="flex flex-col"><label htmlFor="pct" className="text-sm font-semibold">Share of people, %</label><input id="pct" type="number" min={1} max={100} placeholder="1 to 100" value={percent} onChange={(e) => setPercent(Number(e.target.value))} className="min-h-11 w-24 rounded-sm border border-muted px-2" /></div>

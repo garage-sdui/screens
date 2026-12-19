@@ -10,6 +10,8 @@ COPY . .
 RUN printf 'registry=%s\n@garage:registry=%s\n' "$NPM_REGISTRY" "$NPM_REGISTRY" > .npmrc \
   && pnpm install --frozen-lockfile \
   && pnpm -r run build
+# The Studio opens a change as a pull request; on a computer with no GitHub it commits on a branch in a clone (STUDIO_REPOS_DIR).
+RUN apk add --no-cache git && git config --system --add safe.directory '*'
 ENV NODE_ENV=production
 RUN mkdir -p /data && chown node:node /data
 USER node

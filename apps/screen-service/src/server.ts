@@ -4,9 +4,11 @@ import { backendFromEnv, dropPreview, previewBackend, Registry, type EnvName } f
 import { createLogger, startSubgraph, tokenVerifier, type BaseContext } from '@garage/subgraph-kit';
 import { buildScreen, checkContextFor, type ClientCtx, type Deps } from './build.js';
 import { navigationFor, runAction, type RunActionInput } from './actions.js';
+import { trace } from '@opentelemetry/api';
 import { createFlags } from './flags.js';
 import { createRemoteGraph } from './graph.js';
 import { screensBrokenBy } from './impact.js';
+import { createOwnerLookup, createRateLimit, ownerFields, readClientError } from './owner.js';
 import { registryApi } from './registry-api.js';
 import { sdl, typeDefs } from './schema.js';
 
@@ -27,6 +29,11 @@ const graphCache = createRemoteGraph(graphUrl);
 const flags = await createFlags(process.env.FLAGS_URL, log);
 deps = { registry, env, previewRegistry: (space) => new Registry(previewBackend(backend, space), () => checkContextFor(deps)(), { env }), dropPreview: (space) => dropPreview(backend, space), graphs: graphCache, flags, gatewayUrl: process.env.GATEWAY_URL ?? 'http://gateway:5400/graphql', graphUrl };
 
+const ownerOf = createOwnerLookup(registry);
+const mayReport = createRateLimit(30);
+/** Marks the current trace with who owns the screen, so each team can search its own errors. */
+const markOwner = (fields: Record<string, string>) => trace.getActiveSpan()?.setAttributes(fields);
+
 const JSONScalar = new GraphQLScalarType({ name: 'JSON', serialize: (v) => v, parseValue: (v) => v, parseLiteral: (ast, variables) => valueFromASTUntyped(ast, variables) });
 const who = (ctx: BaseContext) => ({ principal: ctx.principal, token: ctx.token, requestId: ctx.requestId, traceparent: ctx.traceparent });
 const reject = (ctx: BaseContext) => {
@@ -46,9 +53,20 @@ const { app } = await startSubgraph({
     Query: {
       screen: async (_: unknown, args: { id: string; params?: Record<string, unknown>; ctx: ClientCtx }, ctx: BaseContext) => {
         reject(ctx);
-        const built = await buildScreen(deps, args.id, args.params, who(ctx), args.ctx);
-        ctx.log.info({ screen: args.id, version: built.version, ms: (built.info as { ms: number }).ms }, 'screen built');
-        return built;
+        try {
+          const built = await buildScreen(deps, args.id, args.params, who(ctx), args.ctx);
+          ctx.log.info({ screen: args.id, version: built.version, ms: (built.info as { ms: number }).ms }, 'screen built');
+          return built;
+        } catch (error) {
+          // A person who may not see a page, or a page that is not there, is not a fault. Anything else belongs to the team that owns the screen.
+          const code = error instanceof GraphQLError ? String(error.extensions?.code ?? '') : '';
+          if (!['NOT_FOUND', 'FORBIDDEN', 'SIGN_IN_REQUIRED', 'UPDATE_REQUIRED', 'BAD_PARAMS'].includes(code)) {
+            const fields = ownerFields(await ownerOf(args.id));
+            markOwner(fields);
+            ctx.log.error({ screen: args.id, ...fields, error: error instanceof Error ? error.message : String(error) }, 'screen failed');
+          }
+          throw error;
+        }
       },
       navigation: async (_: unknown, args: { ctx: ClientCtx }, ctx: BaseContext) => navigationFor(deps, who(ctx), args.ctx),
       me: async (_: unknown, __: unknown, ctx: BaseContext) => ({ ...ctx.principal, business: null }),
@@ -57,6 +75,20 @@ const { app } = await startSubgraph({
       runAction: async (_: unknown, args: { input: RunActionInput; ctx: ClientCtx }, ctx: BaseContext) => {
         reject(ctx);
         return runAction(deps, args.input, who(ctx), args.ctx);
+      },
+      reportClientError: async (_: unknown, args: { input: unknown; ctx: ClientCtx }, ctx: BaseContext) => {
+        reject(ctx);
+        if (!mayReport(ctx.principal.sub)) throw new GraphQLError('Too many reports. Try again in a minute.', { extensions: { code: 'RATE_LIMITED' } });
+        let report;
+        try {
+          report = readClientError(args.input);
+        } catch (error) {
+          throw new GraphQLError(error instanceof Error ? error.message : 'The report is not valid.', { extensions: { code: 'BAD_REQUEST' } });
+        }
+        const fields = ownerFields(await ownerOf(report.screen));
+        markOwner(fields);
+        ctx.log.warn({ screen: report.screen, ...(report.element && { element: report.element }), ...fields, client: args.ctx.app, platform: args.ctx.platform, message: report.message }, 'client error');
+        return true;
       },
     },
   },

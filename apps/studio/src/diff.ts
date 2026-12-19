@@ -20,3 +20,37 @@ export function diffLines(a: string, b: string): Line[] {
   while (j < m) out.push({ kind: 'add', text: y[j++]! });
   return out;
 }
+
+export interface ElementChange {
+  id: string;
+  change: 'added' | 'removed' | 'changed';
+  type?: string;
+  /** What differs on a changed element: `type`, `children`, `visible`, `flag`, `fallback`, or the name of a prop. */
+  props?: string[];
+}
+
+type El = { type: string; props?: Record<string, unknown>; children?: string[]; visible?: unknown; flag?: string; fallback?: unknown };
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Which elements of a layout were added, removed or changed, and what changed in them: by element, not by line. */
+export function diffLayouts(a: { elements: Record<string, El> }, b: { elements: Record<string, El> }): ElementChange[] {
+  const out: ElementChange[] = [];
+  for (const id of [...new Set([...Object.keys(a.elements), ...Object.keys(b.elements)])].sort()) {
+    const x = a.elements[id];
+    const y = b.elements[id];
+    if (!x && y) out.push({ id, change: 'added', type: y.type });
+    else if (x && !y) out.push({ id, change: 'removed', type: x.type });
+    else if (x && y) {
+      const what = [
+        ...(x.type === y.type ? [] : ['type']),
+        ...[...new Set([...Object.keys(x.props ?? {}), ...Object.keys(y.props ?? {})])].sort().filter((p) => !same(x.props?.[p], y.props?.[p])),
+        ...(['children', 'visible', 'flag', 'fallback'] as const).filter((f) => !same(x[f], y[f])),
+      ];
+      // A change of type, children, visibility or fallback is named before the props, in a fixed order.
+      const order = ['type', 'children', 'visible', 'flag', 'fallback'];
+      what.sort((p, q) => (order.indexOf(p) < 0 ? 99 : order.indexOf(p)) - (order.indexOf(q) < 0 ? 99 : order.indexOf(q)) || p.localeCompare(q));
+      if (what.length > 0) out.push({ id, change: 'changed', type: y.type, props: what });
+    }
+  }
+  return out;
+}

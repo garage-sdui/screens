@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Components() {
   if (!(await whoami())) redirect('/sign-in');
-  const team = await registry<{ type: string; description: string; since: string; module: string }[]>('/components');
+  const team = await registry<React.ComponentProps<typeof Gallery>['team']>('/components');
   const core = (Object.keys(components) as CoreType[]).map((type) => ({ type, description: components[type].description, since: components[type].since, example: components[type].example, container: Boolean((components[type] as { container?: boolean }).container), fallback: (components[type] as { fallback?: unknown }).fallback ?? null }));
   return <Gallery core={core} team={Array.isArray(team.data) ? team.data : []} />;
 }

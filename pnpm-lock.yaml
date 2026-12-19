@@ -189,6 +189,9 @@ catalogs:
     '@openfeature/server-sdk':
       specifier: ^1.20.0
       version: 1.23.0
+    '@opentelemetry/api':
+      specifier: ^1.9.0
+      version: 1.10.0
     '@tailwindcss/postcss':
       specifier: ^4.3.5
       version: 4.3.5
@@ -251,8 +254,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@garage/registry':
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.3.2
+        version: 0.3.2
       '@garage/screen-schema':
         specifier: ^0.2.2
         version: 0.2.2
@@ -265,6 +268,9 @@ importers:
       '@openfeature/server-sdk':
         specifier: 'catalog:'
         version: 1.23.0(@openfeature/core@1.12.0)
+      '@opentelemetry/api':
+        specifier: 'catalog:'
+        version: 1.10.0
       express:
         specifier: 'catalog:'
         version: 5.3.0
@@ -710,8 +716,8 @@ packages:
   '@garage/design-tokens@0.1.0':
     resolution: {integrity: sha512-vEcnXVEq6wEXUmxwZLfvAmgkWizP8ky4Fid9+hoNdSVsfBttVfpW6pBIjkZoe1zK5mC03t1M5iT+PkOQwkpRmA==}
 
-  '@garage/registry@0.3.1':
-    resolution: {integrity: sha512-QZXmEz5/b75ZTIoQyPaEhisVycSj95U8WhWAJqQO1rPk/2Jlxnzoq8i3YGD8wemI/1pj2/zTxFRBrt7B8Q/d+g==}
+  '@garage/registry@0.3.2':
+    resolution: {integrity: sha512-pjb8XZ09cKk3uIikAIf1Xih6DE47KGh5Y1Xjn3fU11DwpIgD8f6qs97BfYG2GIoSnWmQIA2jR+f6TOutOtl+Kw==}
 
   '@garage/renderer@0.1.1':
     resolution: {integrity: sha512-FQ4JsVArViXPu0I9bCtT5xuOLmJS7UKmXFv+pABCteaKm6ASsnXWH7VZxylPKDdeEnkn+kA5H3vxMU3zuv2Csg==}
@@ -2771,7 +2777,7 @@ snapshots:
 
   '@garage/design-tokens@0.1.0': {}
 
-  '@garage/registry@0.3.1':
+  '@garage/registry@0.3.2':
     dependencies:
       '@aws-sdk/client-dynamodb': 3.1192.0
       '@aws-sdk/lib-dynamodb': 3.1192.0(@aws-sdk/client-dynamodb@3.1192.0)
