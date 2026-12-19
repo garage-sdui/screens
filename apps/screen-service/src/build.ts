@@ -1,6 +1,6 @@
 import { GraphQLError } from 'graphql';
 import {
-  checkScreenFile, componentTable, hasFromList, keepOnly, moduleOf, pruneLayout, RENDERER_VERSION, specFor, statePaths, type CheckContext, type Layout, type ModuleFile, type ProfileFile, type ScreenFile,
+  checkScreenFile, componentTable, hasFromList, keepOnly, missingEssential, moduleOf, pruneLayout, RENDERER_VERSION, specFor, statePaths, type CheckContext, type Layout, type ModuleFile, type ProfileFile, type ScreenFile,
 } from '@garage/screen-schema';
 import { PREVIEW_SPACE, pickVersion, type EnvName, type Registry, type ScreenVersion, type Viewer } from '@garage/registry';
 import { debugGraphql, startClientSpan, type BaseContext } from '@garage/subgraph-kit';
@@ -216,6 +216,12 @@ export async function pickScreenVersion(deps: Pick<Deps, 'registry' | 'env' | 'p
   return tooOld ? ('update_required' as const) : undefined;
 }
 
+/** Does this screen have an essential element, one this person may see, that this app cannot draw itself? */
+function lacksEssential(file: ScreenFile, principal: Principal, flags: ReadonlySet<string>, client: ClientCtx): boolean {
+  const seen = pruneLayout(file.layout, { permissions: principal.permissions, flags });
+  return missingEssential(seen, client.rendererVersion || RENDERER_VERSION, componentTable(), hasFor(client)).length > 0;
+}
+
 /** The whole path for `screen`: profile, permission, variant, version, then fill. */
 export async function buildScreen(deps: Deps, id: string, rawParams: Record<string, unknown> | null | undefined, who: Who, client: ClientCtx): Promise<BuiltScreen> {
   const isOn = deps.flags.forRequest(who.principal);
@@ -237,6 +243,12 @@ export async function buildScreen(deps: Deps, id: string, rawParams: Record<stri
     const attempt = await pickScreenVersion(deps, key, viewer, client.preview);
     if (attempt === 'update_required') tooOld = true;
     else if (attempt) {
+      // An essential element has no stand-in. An app that cannot draw one itself is passed over for this
+      // screen, and the next candidate (the default layout, after a role's variant) is tried.
+      if (lacksEssential(attempt.version.file, who.principal, on, client)) {
+        tooOld = true;
+        continue;
+      }
       picked = attempt;
       break;
     }

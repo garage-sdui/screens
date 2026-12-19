@@ -254,11 +254,11 @@ importers:
         specifier: ^0.2.3
         version: 0.2.3
       '@garage/registry':
-        specifier: ^0.3.4
-        version: 0.3.4
+        specifier: ^0.3.5
+        version: 0.3.5
       '@garage/screen-schema':
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.4.0
+        version: 0.4.0
       '@garage/subgraph-kit':
         specifier: ^0.1.0
         version: 0.1.2
@@ -312,8 +312,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.1
       '@garage/screen-schema':
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.4.0
+        version: 0.4.0
       '@garage/subgraph-kit':
         specifier: ^0.1.0
         version: 0.1.2
@@ -716,8 +716,8 @@ packages:
   '@garage/design-tokens@0.1.0':
     resolution: {integrity: sha512-vEcnXVEq6wEXUmxwZLfvAmgkWizP8ky4Fid9+hoNdSVsfBttVfpW6pBIjkZoe1zK5mC03t1M5iT+PkOQwkpRmA==}
 
-  '@garage/registry@0.3.4':
-    resolution: {integrity: sha512-s5rZjINT5vbe5sfFJNYtdxgGzN68sL4bEg7FHmvH9XbJKby2B9w1gVaXdRjupANfznV9heygsP15GAqB/EpiqA==}
+  '@garage/registry@0.3.5':
+    resolution: {integrity: sha512-nIxXchaySXzDmfnc/TgzRv/9r3ocZUhrycurDn+YSIH7ZBmyb+vI1e6t6vcOhT2UA0o+Lj6teq5zdjAN2NOKiQ==}
 
   '@garage/renderer@0.1.1':
     resolution: {integrity: sha512-FQ4JsVArViXPu0I9bCtT5xuOLmJS7UKmXFv+pABCteaKm6ASsnXWH7VZxylPKDdeEnkn+kA5H3vxMU3zuv2Csg==}
@@ -733,6 +733,9 @@ packages:
 
   '@garage/screen-schema@0.3.1':
     resolution: {integrity: sha512-rovFyulHzuGOc7Hvce6BpGx5rQ6rPgygj1/3zVOQNl1dTyf6m8QgHJ5sqTqqbpRUWxPZljxjqQO1uPJHjSjLjA==}
+
+  '@garage/screen-schema@0.4.0':
+    resolution: {integrity: sha512-szzXNqqI4B0nhDUQuZPXj9/w2D06g7inXXWFEs/lpW5JLqQVyzBsWTR7U+Jdk/ZoNPXcVKvPotwdbyg93vnA6g==}
 
   '@garage/subgraph-kit@0.1.2':
     resolution: {integrity: sha512-TD1Uj04xHHtk15E1tqZwWcC0HLQf7rHkH765d8A7/O8Wpup2b34tbAH+HaAefXz7nERC5wj7vpAkULu1cC5jGw==}
@@ -2777,11 +2780,11 @@ snapshots:
 
   '@garage/design-tokens@0.1.0': {}
 
-  '@garage/registry@0.3.4':
+  '@garage/registry@0.3.5':
     dependencies:
       '@aws-sdk/client-dynamodb': 3.1192.0
       '@aws-sdk/lib-dynamodb': 3.1192.0(@aws-sdk/client-dynamodb@3.1192.0)
-      '@garage/screen-schema': 0.3.1
+      '@garage/screen-schema': 0.4.0
 
   '@garage/renderer@0.1.1':
     dependencies:
@@ -2799,6 +2802,12 @@ snapshots:
       zod: 4.6.7
 
   '@garage/screen-schema@0.3.1':
+    dependencies:
+      '@garage/contracts': 0.2.3
+      graphql: 17.1.0
+      zod: 4.6.7
+
+  '@garage/screen-schema@0.4.0':
     dependencies:
       '@garage/contracts': 0.2.3
       graphql: 17.1.0
