@@ -93,5 +93,6 @@ async function registerOwnSubgraph(): Promise<void> {
     await new Promise((r) => setTimeout(r, Math.min(2000 * attempt, 10_000)));
   }
 }
-void registerOwnSubgraph();
+// Only the environment that serves the graph publishes the platform's part of it (staging and production here share that graph).
+if (process.env.REGISTER_SUBGRAPH !== 'false') void registerOwnSubgraph();
 log.info('screen-service ready');

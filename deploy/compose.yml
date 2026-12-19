@@ -21,6 +21,7 @@ services:
       GARAGE_DEBUG: "${GARAGE_DEBUG:-}"
       GARAGE_DEBUG_MAX: "${GARAGE_DEBUG_MAX:-6000}"
       PORT: "5410"
+      GARAGE_ENV: dev
       DYNAMODB_TABLE: garage-registry
       DYNAMODB_ENDPOINT: http://dynamodb:8000
       FLAGS_URL: http://flags:5420
@@ -35,6 +36,54 @@ services:
       flags: { condition: service_healthy }
       subgraphs: { condition: service_healthy }
     healthcheck: { test: "wget -qO /dev/null http://127.0.0.1:5410/ready", interval: 20s, start_interval: 2s, start_period: 40s, retries: 20 }
+
+  # Staging and production for trying promotion on this computer (node scripts/stack.mjs up --envs). Each has
+  # its own table, so a screen is in one only once it was promoted there. Production takes releases only.
+  screens-staging:
+    <<: *node
+    profiles: ["envs"]
+    command: node apps/screen-service/dist/server.js
+    environment: &env-screens
+      NODE_ENV: production
+      IDENTITY_JWKS_URL: http://identity:5430/jwks.json
+      IDENTITY_URL: http://identity:5430
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      PORT: "5411"
+      GARAGE_ENV: staging
+      REGISTER_SUBGRAPH: "false"
+      DYNAMODB_TABLE: garage-registry-staging
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      FLAGS_URL: http://flags:5420
+      GATEWAY_URL: http://gateway:5400/graphql
+      GRAPH_URL: http://subgraphs:5405
+      TEAM_SECRET: "${TEAM_SECRET:-local-team-secret}"
+    ports: ["127.0.0.1:5411:5411"]
+    depends_on:
+      dynamodb: { condition: service_started }
+      identity: { condition: service_healthy }
+      flags: { condition: service_healthy }
+      subgraphs: { condition: service_healthy }
+    healthcheck: { test: "wget -qO /dev/null http://127.0.0.1:5411/ready", interval: 20s, start_interval: 2s, start_period: 40s, retries: 20 }
+
+  screens-prod:
+    <<: *node
+    profiles: ["envs"]
+    command: node apps/screen-service/dist/server.js
+    environment:
+      <<: *env-screens
+      PORT: "5412"
+      GARAGE_ENV: prod
+      DYNAMODB_TABLE: garage-registry-prod
+    ports: ["127.0.0.1:5412:5412"]
+    depends_on:
+      dynamodb: { condition: service_started }
+      identity: { condition: service_healthy }
+      flags: { condition: service_healthy }
+      subgraphs: { condition: service_healthy }
+    healthcheck: { test: "wget -qO /dev/null http://127.0.0.1:5412/ready", interval: 20s, start_interval: 2s, start_period: 40s, retries: 20 }
 
   studio:
     <<: *node
