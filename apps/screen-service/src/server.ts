@@ -56,7 +56,7 @@ const { app } = await startSubgraph({
         try {
           const built = await buildScreen(deps, args.id, args.params, who(ctx), args.ctx);
           ctx.log.info({ screen: args.id, version: built.version, ms: (built.info as { ms: number }).ms }, 'screen built');
-          return { ...built, data: null };
+          return built;
         } catch (error) {
           // A person who may not see a page, or a page that is not there, is not a fault. Anything else belongs to the team that owns the screen.
           const code = error instanceof GraphQLError ? String(error.extensions?.code ?? '') : '';

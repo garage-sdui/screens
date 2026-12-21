@@ -7,7 +7,7 @@ import { buildScreen, type Deps } from './build.js';
 // The screen's own query, answered by a stand-in gateway, so what an app is sent can be read whole.
 const ME = { by: 'Vera', namespace: 'vehicles' };
 const who = { principal: { sub: 'u1', tenant: 'northside', role: 'staff', permissions: [] as string[], name: 'Uma', ns: '' }, token: 't', requestId: 'r1' };
-const WEB = { app: 'garage-web', platform: 'web', rendererVersion: '1.1.0', locale: 'en-US', timeZone: 'UTC' };
+const WEB = { app: 'garage-web', platform: 'web', rendererVersion: '1.1.0', locale: 'en-US', timeZone: 'UTC', components: ['core.Stack.v1', 'core.Heading.v1', 'core.Stat.v1', 'core.DataList.v1', 'core.TextField.v1'] };
 
 let answer: { data?: unknown; errors?: unknown[] } = {};
 let gateway: Server;

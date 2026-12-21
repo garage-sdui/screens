@@ -5,7 +5,7 @@ import { buildScreen, type Deps } from './build.js';
 const ME = { by: 'Vera', namespace: 'vehicles' };
 const PERSON = { sub: 'u1', tenant: 'northside', role: 'staff', permissions: [] as string[], name: 'Uma' };
 const who = { principal: PERSON as never, token: 't', requestId: 'r1' };
-const WEB = { app: 'garage-web', platform: 'web', rendererVersion: '1.1.0' };
+const WEB = { app: 'garage-web', platform: 'web', rendererVersion: '1.1.0', components: [] as string[] };
 const WITH_CARD = ['core.Stack.v1', 'core.Text.v1', 'vehicles.VinCard.v1'];
 const WITHOUT_CARD = ['core.Stack.v1', 'core.Text.v1'];
 

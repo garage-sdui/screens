@@ -19,23 +19,11 @@ describe('params', () => {
 });
 
 describe('which components an app has', () => {
-  const app = { app: 'garage-web', platform: 'web', rendererVersion: '1.1.0' };
-  it('an app that sent nothing is judged by its renderer version', () => {
-    expect(hasFor(app)).toBeUndefined();
-  });
+  const app = { app: 'garage-web', platform: 'web', rendererVersion: '1.1.0', components: [] as string[] };
   it('the list an app sends decides, core included', () => {
     const has = hasFor({ ...app, components: ['core.Card.v1', 'vehicles.VinCard.v1'] })!;
     expect(has('core.Card.v1')).toBe(true);
     expect(has('vehicles.VinCard.v1')).toBe(true);
     expect(has('core.Details.v1')).toBe(false);
-  });
-  it('an older app names its team components, and has all of core', () => {
-    const has = hasFor({ ...app, teamComponents: ['VinCard'] })!;
-    expect(has('core.Details.v1')).toBe(true);
-    expect(has('vehicles.VinCard.v1')).toBe(true);
-    expect(has('upkeep.ServiceTimeline.v1')).toBe(false);
-  });
-  it('the list wins over the older names', () => {
-    expect(hasFor({ ...app, components: ['core.Text.v1'], teamComponents: ['VinCard'] })!('vehicles.VinCard.v1')).toBe(false);
   });
 });

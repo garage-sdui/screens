@@ -16,10 +16,8 @@ export interface ClientCtx {
   timeZone?: string;
   /** A preview space to read screens from first (not honoured in production). */
   preview?: string | null;
-  /** Every component the app contains, by full id. Absent from apps that don't send it. */
-  components?: string[] | null;
-  /** The team components an older app was built with, by name. Used only when `components` is absent. */
-  teamComponents?: string[] | null;
+  /** Every component the app contains, by full id. */
+  components: string[];
 }
 
 export interface Deps {
@@ -142,8 +140,8 @@ export interface Who {
   traceparent?: string | undefined;
 }
 
-/** Which components the app has, if it said: the list it sends, else the team components an older app names. */
-export const hasFor = (client: ClientCtx) => hasFromList(client.components, client.teamComponents);
+/** Which components the app has, from the list it sends. */
+export const hasFor = (client: ClientCtx) => hasFromList(client.components);
 
 /** Fills a screen file for a person: prune, adapt to the app, fetch data, put each value where it is shown. */
 export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' | 'version' | 'hash' | 'minRenderer'>, who: Who, client: ClientCtx, rawParams: Record<string, unknown> | null | undefined, isOn: (flag: string) => Promise<boolean>, extraInfo: Record<string, unknown> = {}): Promise<BuiltScreen> {

@@ -10,10 +10,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@garage/components-web": "^0.3.1",
+    "@garage/components-web": "^0.3.2",
     "@garage/design-tokens": "^0.1.0",
-    "@garage/renderer": "^0.2.1",
-    "@garage/screen-schema": "^0.5.1",
+    "@garage/renderer": "^0.2.2",
+    "@garage/screen-schema": "^0.6.0",
     "@garage/subgraph-kit": "^0.1.2",
     "@tailwindcss/postcss": "catalog:",
     "next": "catalog:",

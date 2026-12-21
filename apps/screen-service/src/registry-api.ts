@@ -147,29 +147,6 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
     return { space: name, removed: await deps.dropPreview!(name) };
   }));
 
-  /** A repository's file: new screens go live, changed ones become drafts, same ones change nothing. */
-  router.post('/screens-from-file', handle(async (req) => {
-    owns(req, String(req.body?.file?.id ?? '').split('.')[0]!);
-    // live: true is for development (a development run): the saved file becomes the live version at once.
-    const rollout = req.body?.rollout;
-    if (rollout !== undefined && (!Number.isInteger(rollout) || rollout < 1 || rollout > 99)) throw new RegistryError('INVALID', 'A rollout share is a whole number from 1 to 99.');
-    if (req.body?.live === true && rollout) throw new RegistryError('INVALID', 'Use live or a rollout, not both.');
-    if (req.body?.live === true) return { result: await registry.seedFileLive(req.body.file, actor(req)) };
-    const result = await registry.seedFile(req.body.file, actor(req));
-    if (rollout) {
-      // The version holding this file's content goes to a share of people first, unless it is already live or already rolling.
-      const checked = ScreenFile.parse(req.body.file);
-      const key = registryKey(checked);
-      const mine = (await registry.versions(key)).find((v) => v.hash === hashOf(checked));
-      const meta = await registry.meta(key);
-      if (mine && meta && meta.liveVersion !== mine.version && meta.rolling?.version !== mine.version && mine.status !== 'retired') {
-        await registry.publish(key, mine.version, actor(req), { percent: rollout, note: 'Rolled out from the repository' });
-        return { result: 'rolling' };
-      }
-    }
-    return { result };
-  }));
-
   /** Previews an unsaved file for a chosen person, with real data. Nothing is saved. */
   router.post('/preview', handle(async (req) => {
     const file = ScreenFile.safeParse(req.body?.file);
@@ -185,7 +162,7 @@ export function registryApi(deps: Deps, registry: Registry, jwksUrl: string, log
     const target = await verify(asToken).catch(() => undefined);
     if (!target) throw new RegistryError('INVALID', 'Choose a person to preview as.');
     const isOn = deps.flags.forRequest(target);
-    const client = { app: String(req.body?.app ?? 'garage-web'), platform: String(req.body?.platform ?? 'web'), rendererVersion: String(req.body?.rendererVersion ?? '1.1.0') };
+    const client = { app: String(req.body?.app ?? 'garage-web'), platform: String(req.body?.platform ?? 'web'), rendererVersion: String(req.body?.rendererVersion ?? '1.1.0'), components: loadContracts().map((c) => c.id) };
     try {
       return await fillScreen(deps, { file: file.data, version: 0, hash: 'preview', minRenderer: '' }, { principal: target, token: asToken, requestId: `preview-${Date.now()}` }, client, req.body?.params, isOn, { preview: true });
     } catch (error) {

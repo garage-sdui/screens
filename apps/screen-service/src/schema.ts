@@ -36,10 +36,8 @@ export const sdl = /* GraphQL */ `
     timeZone: String
     "A preview space (pr-123): screens published to it are shown instead of the live ones, for this request only. Ignored in production."
     preview: String
-    "Every component this app contains, by full id (core.Card.v1, vehicles.VinCard.v1). A screen sends a fallback for any it lacks. Without it, the renderer version alone decides."
-    components: [String!]
-    "The team components an older app was built with, by name. Use components instead."
-    teamComponents: [String!] @deprecated(reason: "Send components.")
+    "Every component this app contains, by full id (core.Card.v1, vehicles.VinCard.v1). A screen sends a fallback for any it lacks."
+    components: [String!]!
   }
 
   type Screen {
@@ -50,7 +48,6 @@ export const sdl = /* GraphQL */ `
     params: JSON!
     "A json-render style spec: root and elements, with their values in words, and the starting values of a form."
     layout: JSON!
-    data: JSON @deprecated(reason: "Always empty. The values are in the layout.")
     "What could not be loaded, for people building screens. An element that needed it says so itself."
     problems: [DataProblem!]!
     maxAgeSec: Int!
