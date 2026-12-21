@@ -1,6 +1,6 @@
 import { GraphQLError } from 'graphql';
 import {
-  checkScreenFile, componentTable, hasFromList, keepOnly, missingEssential, moduleOf, pruneLayout, RENDERER_VERSION, specFor, statePaths, type CheckContext, type Layout, type ModuleFile, type ProfileFile, type ScreenFile,
+  checkScreenFile, componentTable, finishLayout, hasFromList, missingEssential, moduleOf, pruneLayout, RENDERER_VERSION, specFor, type CheckContext, type FinishedLayout, type ModuleFile, type ProfileFile, type ScreenFile,
 } from '@garage/screen-schema';
 import { PREVIEW_SPACE, pickVersion, type EnvName, type Registry, type ScreenVersion, type Viewer } from '@garage/registry';
 import { debugGraphql, startClientSpan, type BaseContext } from '@garage/subgraph-kit';
@@ -119,24 +119,15 @@ export function readParams(file: ScreenFile, raw: Record<string, unknown> | null
   return { params, variables };
 }
 
-/** Of the data, only what the layout that is sent still reads. */
-export function onlyWhatIsUsed(data: Record<string, unknown>, layout: Layout): Record<string, unknown> {
-  // The starting values of the state read data too (a form that starts from a field of the page).
-  const paths = statePaths([layout.elements, layout.state])
-    .map((p) => p.split('/').slice(1))
-    .filter((p) => !['form', 'params', 'problems', 'errors', 'me'].includes(p[0]!));
-  const own = new Set(Object.keys(layout.state ?? {}));
-  const kept = keepOnly(data, paths.filter((p) => !own.has(p[0]!)));
-  return (kept as Record<string, unknown> | undefined) ?? {};
-}
-
 export interface BuiltScreen {
   id: string;
   version: number;
   variant: string | null;
   title: string;
   params: Record<string, string>;
-  layout: Layout;
+  /** Values filled in, in words for this person: what an app draws. */
+  layout: FinishedLayout;
+  /** What the query answered, for the studio to show a person building a screen. Apps are not sent it. */
   data: Record<string, unknown>;
   problems: Problem[];
   maxAgeSec: number;
@@ -151,10 +142,10 @@ export interface Who {
   traceparent?: string | undefined;
 }
 
-/** Fills a screen file for a person: prune, adapt to the app, fetch data, keep only what is used. */
 /** Which components the app has, if it said: the list it sends, else the team components an older app names. */
 export const hasFor = (client: ClientCtx) => hasFromList(client.components, client.teamComponents);
 
+/** Fills a screen file for a person: prune, adapt to the app, fetch data, put each value where it is shown. */
 export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' | 'version' | 'hash' | 'minRenderer'>, who: Who, client: ClientCtx, rawParams: Record<string, unknown> | null | undefined, isOn: (flag: string) => Promise<boolean>, extraInfo: Record<string, unknown> = {}): Promise<BuiltScreen> {
   const started = Date.now();
   const file = record.file;
@@ -177,6 +168,8 @@ export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' 
       if (error.extensions?.code === 'SIGN_IN_REQUIRED') throw code('Sign in first.', 'SIGN_IN_REQUIRED');
       if (!error.path || error.path.length === 0) {
         if (!answer.data || Object.keys(answer.data).length === 0) throw code('The data for this page is not available right now.', 'UNAVAILABLE');
+        // It did not say what failed. The page goes on without it, unless an essential part turns out empty.
+        problems.push({ path: '/', reason });
         continue;
       }
       problems.push({ path: `/${error.path.filter((p) => typeof p === 'string').join('/')}`, reason });
@@ -186,14 +179,22 @@ export async function fillScreen(deps: Deps, record: Pick<ScreenVersion, 'file' 
       throw code('The data for this page is not available right now.', 'UNAVAILABLE');
     }
   }
+  const { sub, name, tenant, role, permissions } = who.principal;
+  const finished = finishLayout(layout, { data, params, me: { sub, name, tenant, role, permissions }, problems, locale: client.locale ?? 'en-US', timeZone: client.timeZone ?? 'UTC' });
+  // Showing the page without an essential part could mislead someone, so it is not shown at all.
+  const lost = finished.essentialFailed[0];
+  if (lost) {
+    if (lost.reason === 'FORBIDDEN') throw code("You can't open this page.", 'FORBIDDEN');
+    throw code('This page is not available right now. Try again in a moment.', 'UNAVAILABLE', { element: lost.id });
+  }
   return {
     id: file.id,
     version: record.version,
     variant: file.variant ?? null,
     title: file.title,
     params,
-    layout,
-    data: onlyWhatIsUsed(data, layout),
+    layout: finished.layout,
+    data,
     problems,
     maxAgeSec: 0,
     info: { offlineActions: Object.entries(file.actions ?? {}).filter(([, a]) => a.offline).map(([n]) => n), hash: record.hash, minRenderer: record.minRenderer, ms: Date.now() - started, queryMs: ms, requestId: who.requestId, ...extraInfo },

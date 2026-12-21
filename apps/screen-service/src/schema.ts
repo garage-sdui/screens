@@ -6,7 +6,7 @@ export const sdl = /* GraphQL */ `
   scalar JSON
 
   type Query {
-    "A screen: its layout, and the data its own query fetched, for this person."
+    "A screen, filled in for this person: every value is in the layout, ready to draw."
     screen(id: ID!, params: JSON, ctx: ClientContext!): Screen!
     "The menu for this app and this person, and the screen to start on."
     navigation(ctx: ClientContext!): Navigation!
@@ -48,9 +48,10 @@ export const sdl = /* GraphQL */ `
     variant: String
     title: String
     params: JSON!
-    "A json-render style spec: root, elements, and starting state. Checked against the screen schema."
+    "A json-render style spec: root and elements, with their values in words, and the starting values of a form."
     layout: JSON!
-    data: JSON
+    data: JSON @deprecated(reason: "Always empty. The values are in the layout.")
+    "What could not be loaded, for people building screens. An element that needed it says so itself."
     problems: [DataProblem!]!
     maxAgeSec: Int!
     "How this answer was made: hash, renderer needed, rollout, time taken. For people building screens."

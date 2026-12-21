@@ -10,24 +10,24 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@garage/components-web": "^0.2.4",
+    "@garage/components-web": "^0.3.1",
     "@garage/design-tokens": "^0.1.0",
-    "@garage/renderer": "^0.1.0",
-    "@garage/screen-schema": "^0.4.0",
+    "@garage/renderer": "^0.2.1",
+    "@garage/screen-schema": "^0.5.1",
+    "@garage/subgraph-kit": "^0.1.2",
+    "@tailwindcss/postcss": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
-    "@tailwindcss/postcss": "catalog:",
-    "zod": "catalog:",
-    "@garage/subgraph-kit": "^0.1.0"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "typescript": "catalog:",
-    "vitest": "catalog:",
+    "@garage/sample": "^0.3.0",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@garage/sample": "^0.3.0"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }
